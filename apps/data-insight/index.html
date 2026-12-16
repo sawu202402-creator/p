@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>表格数据透视与总结 · P Studio</title>
+    <link rel="stylesheet" href="/shared/office-theme.css?v=1.0.0" />
+    <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+</head>
+<body>
+    <div class="data-app">
+        <header class="app-topbar">
+            <div class="topbar-title-area">
+                <div class="app-badge">表</div>
+                <div>
+                    <h1>表格数据透视与智能总结</h1>
+                    <p>支持拖入 Excel (.xlsx 多工作表) / CSV / JSON 或直接粘贴 Excel 单元格，自动核算透视指标、绘制图表并生成业务数据报告</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <button id="sampleSalesBtn" class="o-btn o-btn-sm" type="button">示例：区域销售业绩表</button>
+                <button id="sampleBudgetBtn" class="o-btn o-btn-sm" type="button">示例：部门预算执行表</button>
+                <button id="openPasteModalBtn" class="o-btn o-btn-sm" type="button">粘贴 Excel 数据</button>
+                <button id="escalateDataBtn" class="o-btn o-btn-soft o-btn-sm" type="button">
+                    发至 AI 协作舱定制报表
+                </button>
+            </div>
+        </header>
+
+        <!-- File Import & Sheet Switcher Bar -->
+        <section class="import-bar" id="dataDropZone">
+            <input
+                id="sheetFileInput"
+                type="file"
+                class="is-hidden"
+                accept=".xlsx,.csv,.tsv,.json"
+            />
+            <div class="import-left">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="9" y1="21" x2="9" y2="9"/></svg>
+                <div>
+                    <strong id="datasetTitle">点击上传或将 Excel (.xlsx) / CSV 数据表拖拽至此</strong>
+                    <span id="datasetMeta">本地零延迟精准计算指标，支持多 Sheet 切换与高清图表导出</span>
+                </div>
+            </div>
+            <div class="import-right">
+                <div id="sheetTabs" class="sheet-tabs is-hidden"></div>
+                <button id="pickSheetBtn" class="o-btn o-btn-primary o-btn-sm" type="button">导入表格文件</button>
+            </div>
+        </section>
+
+        <!-- 4 KPI Cards -->
+        <section class="kpi-grid" aria-label="核心统计指标">
+            <div class="kpi-card">
+                <span class="kpi-label">有效数据行 × 字段数</span>
+                <strong id="kpiRows" class="kpi-val">--</strong>
+                <span id="kpiRowsSub" class="kpi-sub">等待导入表格</span>
+            </div>
+            <div class="kpi-card">
+                <span id="kpiSumLabel" class="kpi-label">指标累计总和 (SUM)</span>
+                <strong id="kpiSum" class="kpi-val">--</strong>
+                <span id="kpiSumSub" class="kpi-sub">自动识别数值列</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">算术均值 / 中位数</span>
+                <strong id="kpiAvg" class="kpi-val">--</strong>
+                <span id="kpiMedianSub" class="kpi-sub">--</span>
+            </div>
+            <div class="kpi-card">
+                <span class="kpi-label">排名第一分组贡献</span>
+                <strong id="kpiTopGroup" class="kpi-val">--</strong>
+                <span id="kpiTopShare" class="kpi-sub">--</span>
+            </div>
+        </section>
+
+        <!-- Main Split Area: Left Pivot Chart & Table / Right AI Data Summary -->
+        <main class="data-workbench">
+            <section class="pane pivot-pane" aria-label="多维透视与可视化图表">
+                <div class="pivot-controls">
+                    <label class="ctrl-field">
+                        <span>分组维度</span>
+                        <select id="dimSelect"></select>
+                    </label>
+                    <label class="ctrl-field">
+                        <span>核算指标</span>
+                        <select id="metricSelect"></select>
+                    </label>
+                    <label class="ctrl-field">
+                        <span>汇总方式</span>
+                        <select id="aggSelect">
+                            <option value="sum">求和 (SUM)</option>
+                            <option value="avg">均值 (AVG)</option>
+                            <option value="count">计数 (COUNT)</option>
+                            <option value="max">最大值 (MAX)</option>
+                        </select>
+                    </label>
+                    <div class="chart-type-group">
+                        <button class="chart-btn is-active" type="button" data-chart="bar">柱状图</button>
+                        <button class="chart-btn" type="button" data-chart="line">趋势线</button>
+                        <button class="chart-btn" type="button" data-chart="donut">占比环</button>
+                    </div>
+                </div>
+
+                <div class="chart-stage">
+                    <canvas id="pivotCanvas" width="680" height="250"></canvas>
+                </div>
+
+                <div class="table-header-bar">
+                    <div class="view-switch">
+                        <button id="tabPivotTable" class="o-btn o-btn-sm is-tab-on" type="button">分组汇总排名表</button>
+                        <button id="tabRawTable" class="o-btn o-btn-sm" type="button">原始明细预览</button>
+                    </div>
+                    <div class="table-tools">
+                        <button id="downloadChartBtn" class="o-btn o-btn-sm" type="button" disabled>保存图表 PNG</button>
+                        <button id="exportPivotCsvBtn" class="o-btn o-btn-sm" type="button" disabled>导出汇总 CSV</button>
+                    </div>
+                </div>
+
+                <div id="tableScrollBox" class="table-scroll-box">
+                    <div class="empty-hint">导入表格或点击右上角「示例」后，此处将自动展示分组排名与占比明细。</div>
+                </div>
+            </section>
+
+            <section class="pane ai-pane" aria-label="AI 数据分析总结报告">
+                <div class="ai-pane-head">
+                    <div>
+                        <h2>AI 数据总结与业务洞察</h2>
+                        <span>基于左侧精确统计指标生成高管汇报摘要，杜绝数字幻觉</span>
+                    </div>
+                    <button id="generateInsightBtn" class="o-btn o-btn-primary" type="button" disabled>
+                        生成数据总结
+                    </button>
+                </div>
+
+                <div class="focus-input-row">
+                    <input
+                        id="customFocusInput"
+                        class="focus-input"
+                        type="text"
+                        placeholder="可选分析侧重点（例如：重点对比各区域回款率差距，给出下月改进建议）..."
+                    />
+                </div>
+
+                <div id="aiNotice" class="status-notice is-hidden"></div>
+
+                <div class="ai-report-box">
+                    <div id="aiEmptyState" class="empty-hint">
+                        导入数据后点击「生成数据总结」，即可一键产出可直接贴入周报或 PPT 的结构化数据分析结论。
+                    </div>
+                    <article id="aiReportProse" class="md-prose is-hidden"></article>
+                </div>
+
+                <div class="ai-export-footer">
+                    <button id="copyInsightBtn" class="o-btn o-btn-sm" type="button" disabled>复制总结</button>
+                    <button id="exportInsightWordBtn" class="o-btn o-btn-sm" type="button" disabled>导出 Word (.doc)</button>
+                    <button id="exportInsightMdBtn" class="o-btn o-btn-sm" type="button" disabled>导出 .md</button>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Paste From Excel Modal -->
+    <div id="pasteModal" class="paste-modal is-hidden" role="dialog" aria-modal="true" aria-labelledby="pasteModalTitle">
+        <div class="paste-card">
+            <div class="paste-head">
+                <h3 id="pasteModalTitle">从 Excel / WPS / 飞书表格直接粘贴</h3>
+                <button id="closePasteModalBtn" class="o-btn o-btn-sm" type="button">✕</button>
+            </div>
+            <p class="paste-tip">在 Excel 中框选带表头的数据区域按 <code>Ctrl + C</code>，在下方输入框按 <code>Ctrl + V</code> 即可（同样支持 CSV 文本）：</p>
+            <textarea
+                id="pasteTextarea"
+                class="paste-textarea"
+                placeholder="部门&#9;月度销售额&#9;回款额&#10;华东区&#9;485000&#9;462000&#10;华南区&#9;362000&#9;331000"
+            ></textarea>
+            <div class="paste-actions">
+                <button id="cancelPasteBtn" class="o-btn" type="button">取消</button>
+                <button id="confirmPasteBtn" class="o-btn o-btn-primary" type="button">解析并生成透视</button>
+            </div>
+        </div>
+    </div>
+
+    <script type="module" src="./app.js?v=1.0.0"></script>
+</body>
+</html>

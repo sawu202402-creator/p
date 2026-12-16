@@ -1,0 +1,17 @@
+{
+  "name": "p-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "P Studio — 面向 PC 日常办公（文档解读、数据总结、周报撰写）与实时 AI 协作的云端工作台",
+  "scripts": {
+    "dev": "node scripts/dev_server.mjs",
+    "dev:cf": "npx wrangler dev --ip 0.0.0.0 --port 8787",
+    "deploy": "npx wrangler deploy",
+    "check": "python3 scripts/self_check.py",
+    "mailbox:pull": "node scripts/mailbox_cli.mjs pull --pending --download",
+    "mailbox:guard": "node scripts/mailbox_cli.mjs guard",
+    "mailbox:watch": "node scripts/mailbox_cli.mjs watch --exit-on-guard-off",
+    "mailbox:passcode": "node scripts/mailbox_cli.mjs passcode"
+  }
+}

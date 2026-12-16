@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>工作总结与周报撰写中心 · P Studio</title>
+    <link rel="stylesheet" href="/shared/office-theme.css?v=1.0.0" />
+    <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+</head>
+<body>
+    <div class="report-app">
+        <header class="app-topbar">
+            <div class="topbar-title-area">
+                <div class="app-badge">报</div>
+                <div>
+                    <h1>工作总结与周报撰写中心</h1>
+                    <p>平时随手记录碎片工作事项（本机自动防丢保存），支持导入 Word / Excel 素材一键生成周报、月度述职与项目复盘</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <button id="sampleReportBtn" class="o-btn o-btn-sm" type="button">载入碎片记录示例</button>
+                <button id="importFileBtn" class="o-btn o-btn-sm" type="button">从文档/表格导入素材</button>
+                <input id="materialFileInput" type="file" class="is-hidden" accept=".docx,.xlsx,.csv,.tsv,.pptx,.pdf,.md,.txt" />
+                <button id="escalateReportBtn" class="o-btn o-btn-soft o-btn-sm" type="button">
+                    发至 AI 协作舱定制专属模板
+                </button>
+            </div>
+        </header>
+
+        <main class="report-workbench">
+            <!-- Left Column: Scratchpad & Configuration -->
+            <section class="pane compose-pane" aria-label="工作素材与汇报设置">
+                <div class="config-grid">
+                    <label class="cfg-field">
+                        <span>汇报类型模板</span>
+                        <select id="tplSelect">
+                            <option value="weekly">标准周报（本周成果 + 数据 + 下周计划）</option>
+                            <option value="monthly">月度 / 季度述职总结（目标达成 + 亮点复盘）</option>
+                            <option value="project">专项复盘总结（背景 + 产出 + 经验沉淀）</option>
+                            <option value="exec_brief">高管向上简报（结论先行 + 关键进展）</option>
+                            <option value="daily">精简工作日报（今日完成 + 明日计划）</option>
+                        </select>
+                    </label>
+                    <label class="cfg-field">
+                        <span>行文风格</span>
+                        <select id="toneSelect">
+                            <option value="concise">干练高管风（结论先行、条理紧凑）</option>
+                            <option value="quant">数据业绩风（突出达成率与量化指标）</option>
+                            <option value="formal">稳重公文风（严谨规范、适合正式汇报）</option>
+                        </select>
+                    </label>
+                </div>
+
+                <div class="meta-inputs">
+                    <input id="authorDeptInput" class="meta-input" type="text" placeholder="可选：汇报部门 / 岗位（例如：市场运营组 / 项目负责人）" />
+                    <input id="periodInput" class="meta-input" type="text" placeholder="可选：汇报周期（例如：2026年第50周 / 12月月度总结）" />
+                </div>
+
+                <div class="notes-head">
+                    <span>碎片工作记录与数据素材 <small id="autoSaveTag">（本机实时自动保存）</small></span>
+                    <button id="clearNotesBtn" class="o-btn o-btn-sm" type="button">清空记录</button>
+                </div>
+
+                <textarea
+                    id="rawNotesInput"
+                    class="notes-textarea"
+                    placeholder="无需考虑排版，像平时记备忘一样随手输入即可，例如：&#10;1. 跟进华东3家重点客户合同盖章，回款 68 万&#10;2. 完成了双十二活动复盘表，ROI 从 2.1 提升到 2.8&#10;3. 协调研发修复了账单导出慢的问题&#10;4. 下周准备做 Q1 渠道预算方案..."
+                ></textarea>
+
+                <div class="compose-footer">
+                    <button id="generateReportBtn" class="o-btn o-btn-primary" type="button" style="width:100%;padding:10px 16px;font-size:14px;">
+                        一键生成结构化工作总结
+                    </button>
+                </div>
+            </section>
+
+            <!-- Right Column: Rich Preview / Direct Editor & Archive -->
+            <section class="pane preview-pane" aria-label="总结成稿编辑与归档">
+                <div class="preview-toolbar">
+                    <div class="refine-group">
+                        <button id="refineShortenBtn" class="o-btn o-btn-sm" type="button" disabled>精简浓缩 30%</button>
+                        <button id="refineQuantBtn" class="o-btn o-btn-sm" type="button" disabled>强化量化表达</button>
+                        <button id="refinePlanBtn" class="o-btn o-btn-sm" type="button" disabled>细化下阶段计划</button>
+                    </div>
+                    <div class="mode-toggle-group">
+                        <button id="toggleEditBtn" class="o-btn o-btn-sm" type="button" disabled>编辑正文</button>
+                    </div>
+                </div>
+
+                <div id="reportNotice" class="status-notice is-hidden"></div>
+
+                <div class="draft-stage">
+                    <div id="draftEmpty" class="draft-empty">
+                        <strong>在左侧输入几条流水账记录，点击「一键生成结构化工作总结」</strong>
+                        <p>生成后支持一键精简、强化数据表达，也可以点击「编辑正文」直接手动微调字句，并保存到本机周报历史库。</p>
+                    </div>
+                    <article id="draftProse" class="md-prose is-hidden"></article>
+                    <textarea id="draftEditor" class="draft-editor is-hidden" aria-label="编辑总结正文"></textarea>
+                </div>
+
+                <div class="archive-export-bar">
+                    <div class="archive-left">
+                        <button id="saveArchiveBtn" class="o-btn o-btn-sm" type="button" disabled>存入历史记录</button>
+                        <select id="archiveSelect" class="archive-select" aria-label="读取历史已存总结">
+                            <option value="">历史已存总结 (0)</option>
+                        </select>
+                    </div>
+                    <div class="export-right">
+                        <button id="copyReportBtn" class="o-btn o-btn-primary o-btn-sm" type="button" disabled>一键复制全文</button>
+                        <button id="exportReportWordBtn" class="o-btn o-btn-sm" type="button" disabled>导出 Word (.doc)</button>
+                        <button id="exportReportMdBtn" class="o-btn o-btn-sm" type="button" disabled>导出 .md</button>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="./app.js?v=1.0.0"></script>
+</body>
+</html>

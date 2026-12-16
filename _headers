@@ -1,0 +1,21 @@
+/version.json
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/apps/manifest.json
+  Cache-Control: no-store, no-cache, must-revalidate
+
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/shared/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/apps/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/site.webmanifest
+  Cache-Control: public, max-age=0, must-revalidate
+
+/apps/:app/assets/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800, stale-while-revalidate=2592000

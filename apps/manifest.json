@@ -1,0 +1,40 @@
+{
+  "apps": [
+    {
+      "id": "doc-copilot",
+      "title": "文档智能解读与提炼",
+      "description": "本地秒级解析 Word (.docx)、PPT (.pptx)、PDF、Excel 与长文记录，一键提炼高管摘要、待办责任表、合同风险点与正式公文润色，支持导出 Word。",
+      "category": "docs",
+      "categoryLabel": "文档处理",
+      "icon": "文",
+      "entry": "/apps/doc-copilot/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-16T07:45:00+05:30",
+      "versions": []
+    },
+    {
+      "id": "data-insight",
+      "title": "表格数据透视与总结",
+      "description": "支持拖入 Excel (.xlsx 多工作表)、CSV 或直接粘贴表格数据，自动核算分组透视指标、绘制柱状/折线/环形图，并基于精确统计生成业务洞察总结。",
+      "category": "data",
+      "categoryLabel": "数据分析",
+      "icon": "表",
+      "entry": "/apps/data-insight/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-16T07:45:00+05:30",
+      "versions": []
+    },
+    {
+      "id": "report-writer",
+      "title": "工作总结与周报中心",
+      "description": "本机防丢保存日常碎片工作记录，支持导入文档/表格素材一键生成周报、月度述职、项目复盘与向上简报，支持局部精修、历史存档与导出 Word。",
+      "category": "writing",
+      "categoryLabel": "总结汇报",
+      "icon": "报",
+      "entry": "/apps/report-writer/index.html",
+      "version": "1.0.0",
+      "updatedAt": "2026-12-16T07:45:00+05:30",
+      "versions": []
+    }
+  ]
+}

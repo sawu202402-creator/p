@@ -1,0 +1,28 @@
+# Dependencies
+node_modules/
+
+# Logs & temp files
+*.log
+*.tmp
+scratch/
+
+# Local mailbox config & downloaded office/multimodal attachments cache
+.mailbox-config.json
+.mailbox-cache/
+
+# Local AI Studio secret & private local rules (never commit raw API keys)
+.ai-studio.env
+.dev.vars
+.agents/rules/*-local.md
+.agents/rules/*-window-role.md
+
+# System & IDE files
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.wrangler/
+
+# Python cache
+__pycache__/
+*.pyc

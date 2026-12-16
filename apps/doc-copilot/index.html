@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>文档智能解读与提炼 · P Studio</title>
+    <link rel="stylesheet" href="/shared/office-theme.css?v=1.0.0" />
+    <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+</head>
+<body>
+    <div class="doc-app">
+        <header class="app-topbar">
+            <div class="topbar-title-area">
+                <div class="app-badge">文</div>
+                <div>
+                    <h1>文档智能解读与提炼</h1>
+                    <p>支持本地解析 Word (.docx) / PPT (.pptx) / PDF / Excel / Markdown / 纯文本，一键提取摘要、待办表格与公文润色</p>
+                </div>
+            </div>
+            <div class="topbar-actions">
+                <button id="sampleMeetingBtn" class="o-btn o-btn-sm" type="button">载入示例：会议纪要</button>
+                <button id="sampleContractBtn" class="o-btn o-btn-sm" type="button">载入示例：服务协议</button>
+                <button id="escalateDocBtn" class="o-btn o-btn-soft o-btn-sm" type="button" title="打开右侧 AI 协作舱，把复杂扫描件或特殊需求交由专属工程师处理">
+                    发至 AI 协作舱深度处理
+                </button>
+            </div>
+        </header>
+
+        <main class="doc-workbench">
+            <!-- Left Column: File Drop & Source Document Inspector -->
+            <section class="pane source-pane" aria-label="原文档导入与结构预览">
+                <div id="fileDropBox" class="file-drop-box">
+                    <input
+                        id="docFileInput"
+                        type="file"
+                        class="is-hidden"
+                        accept=".docx,.pptx,.pdf,.xlsx,.csv,.tsv,.md,.txt,.html,.json"
+                    />
+                    <div class="drop-main">
+                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
+                        <div>
+                            <strong>点击选择或将办公文档拖拽至此</strong>
+                            <span>支持 .docx / .pptx / .pdf / .xlsx / .csv / .md / .txt（本地毫秒级解析）</span>
+                        </div>
+                    </div>
+                    <button id="pickDocBtn" class="o-btn o-btn-sm" type="button">选择本地文件</button>
+                </div>
+
+                <div class="stats-strip" id="docStatsStrip">
+                    <div class="stat-pill"><span class="stat-label">当前来源</span><strong id="statFileName">未导入文件（可直接粘贴）</strong></div>
+                    <div class="stat-pill"><span class="stat-label">有效字数</span><strong id="statChars">0</strong></div>
+                    <div class="stat-pill"><span class="stat-label">段落/条目</span><strong id="statParas">0</strong></div>
+                    <div class="stat-pill"><span class="stat-label">阅读耗时</span><strong id="statReadTime">0 分钟</strong></div>
+                </div>
+
+                <div id="structureBox" class="structure-box is-hidden">
+                    <div class="structure-row" id="outlineWrap">
+                        <span class="struct-title">章节脉络：</span>
+                        <div id="outlineChips" class="chip-list"></div>
+                    </div>
+                    <div class="structure-row" id="keywordsWrap">
+                        <span class="struct-title">高频主题词：</span>
+                        <div id="keywordChips" class="chip-list"></div>
+                    </div>
+                </div>
+
+                <div class="editor-header">
+                    <span>原文内容（可直接粘贴或编辑增删）</span>
+                    <button id="clearSourceBtn" class="o-btn o-btn-sm" type="button">清空</button>
+                </div>
+                <textarea
+                    id="docSourceInput"
+                    class="source-textarea"
+                    placeholder="在此直接粘贴会议记录、项目方案、邮件长文、合同条款，或从上方拖入 Word / PDF / PPT 文件..."
+                ></textarea>
+            </section>
+
+            <!-- Right Column: AI Modes, Output Preview & Document Q&A -->
+            <section class="pane output-pane" aria-label="AI 提炼结果与追问">
+                <div class="mode-bar" role="tablist" aria-label="文档处理模式">
+                    <button class="mode-tab is-active" type="button" data-mode="executive">核心高管摘要</button>
+                    <button class="mode-tab" type="button" data-mode="actions">待办与责任表</button>
+                    <button class="mode-tab" type="button" data-mode="risk">风险与关键条款</button>
+                    <button class="mode-tab" type="button" data-mode="polish">正式公文润色</button>
+                </div>
+
+                <div class="action-bar">
+                    <button id="runAnalyzeBtn" class="o-btn o-btn-primary" type="button">
+                        <span>一键智能提炼</span>
+                    </button>
+                    <div class="export-group">
+                        <button id="copyResultBtn" class="o-btn o-btn-sm" type="button" disabled>复制全文</button>
+                        <button id="exportWordBtn" class="o-btn o-btn-sm" type="button" disabled>导出 Word (.doc)</button>
+                        <button id="exportMdBtn" class="o-btn o-btn-sm" type="button" disabled>导出 .md</button>
+                    </div>
+                </div>
+
+                <div id="statusNotice" class="status-notice is-hidden"></div>
+
+                <div id="resultViewport" class="result-viewport">
+                    <div id="resultEmpty" class="result-empty">
+                        <strong>左侧导入或粘贴文档后，点击「一键智能提炼」</strong>
+                        <p>系统将自动按所选模式为你梳理核心结论、量化数据、待办分工表或风险提示，支持一键导出为排版整齐的 Word 文档。</p>
+                    </div>
+                    <article id="resultProse" class="md-prose is-hidden"></article>
+                </div>
+
+                <form id="qaForm" class="qa-bar">
+                    <input
+                        id="qaInput"
+                        class="qa-input"
+                        type="text"
+                        placeholder="针对当前文档自由追问（例如：提炼所有涉及金额与截止日期的句子）..."
+                        autocomplete="off"
+                    />
+                    <button id="qaSubmitBtn" class="o-btn o-btn-primary o-btn-sm" type="submit">提问文档</button>
+                </form>
+            </section>
+        </main>
+    </div>
+
+    <script type="module" src="./app.js?v=1.0.0"></script>
+</body>
+</html>

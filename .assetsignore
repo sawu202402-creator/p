@@ -1,0 +1,17 @@
+.git
+.gitignore
+.wrangler
+.mailbox-config.json
+.mailbox-cache
+.ai-studio.env
+.dev.vars
+.agents
+node_modules
+package.json
+package-lock.json
+scripts
+worker.js
+wrangler.jsonc
+*.md
+.DS_Store
+__pycache__

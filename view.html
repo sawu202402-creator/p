@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="P Studio 纯净办公工具集与分享入口" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#f8fafc" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/view.webmanifest" />
+    <title>P Studio · 办公工具集</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("p_studio_theme");
+                if (saved === "dark" || saved === "light") {
+                    document.documentElement.setAttribute("data-theme", saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <style>
+        :root {
+            --bg: #f4f6fa;
+            --surface: #ffffff;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --text-secondary: #475569;
+            --primary: #2563eb;
+            --primary-soft: rgba(37, 99, 235, 0.1);
+        }
+        html[data-theme="dark"] {
+            --bg: #0b1120;
+            --surface: #111827;
+            --border: rgba(148, 163, 184, 0.18);
+            --text: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --primary: #3b82f6;
+            --primary-soft: rgba(59, 130, 246, 0.16);
+        }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            overflow-x: hidden;
+        }
+        .is-hidden { display: none !important; }
+        .player-shell {
+            position: fixed;
+            inset: 0;
+            width: 100vw;
+            height: 100dvh;
+            background: var(--bg);
+        }
+        .player-frame {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+        .back-gallery-fab {
+            position: fixed;
+            left: 16px;
+            bottom: 16px;
+            z-index: 40;
+            padding: 8px 15px;
+            border-radius: 999px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 12.5px;
+            font-weight: 650;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+        }
+        .gallery-shell {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 32px 20px 56px;
+        }
+        .gallery-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border);
+        }
+        .gallery-header h1 { margin: 0; font-size: 22px; font-weight: 750; }
+        .gallery-count { font-size: 13.5px; color: var(--text-secondary); }
+        .gallery-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 18px;
+        }
+        .work-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            cursor: pointer;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .work-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 32px rgba(15, 23, 42, 0.08);
+        }
+        .work-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+        .work-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--primary-soft);
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 750;
+            font-size: 16px;
+        }
+        .work-tag {
+            font-size: 12px;
+            font-weight: 600;
+            padding: 3px 10px;
+            border-radius: 999px;
+            background: var(--primary-soft);
+            color: var(--primary);
+        }
+        .work-title { margin: 4px 0 0; font-size: 17px; font-weight: 700; }
+        .work-desc { margin: 0; font-size: 13.5px; line-height: 1.6; color: var(--text-secondary); flex: 1 1 auto; }
+        .work-enter { padding-top: 8px; font-size: 13px; font-weight: 700; color: var(--primary); }
+    </style>
+</head>
+<body>
+    <section id="playerShell" class="player-shell is-hidden" aria-label="工具沉浸运行画面">
+        <iframe
+            id="playerFrame"
+            class="player-frame"
+            title="办公工具画面"
+            src="about:blank"
+            allow="autoplay; clipboard-read; clipboard-write; fullscreen"
+        ></iframe>
+        <button id="backGalleryBtn" class="back-gallery-fab is-hidden" type="button">← 全部工具</button>
+    </section>
+
+    <main id="galleryShell" class="gallery-shell is-hidden" aria-label="工具列表">
+        <header class="gallery-header">
+            <h1>P Studio · 办公工具集</h1>
+            <span id="galleryCountText" class="gallery-count"></span>
+        </header>
+        <div id="galleryGrid" class="gallery-grid"></div>
+    </main>
+
+    <script type="module">
+        const playerShell = document.getElementById("playerShell");
+        const playerFrame = document.getElementById("playerFrame");
+        const backGalleryBtn = document.getElementById("backGalleryBtn");
+        const galleryShell = document.getElementById("galleryShell");
+        const galleryCountText = document.getElementById("galleryCountText");
+        const galleryGrid = document.getElementById("galleryGrid");
+
+        let apps = [];
+        let currentAppId = "";
+        let currentBuild = null;
+
+        async function fetchJsonNoCache(url) {
+            const r = await fetch(`${url}${url.includes("?") ? "&" : "?"}_t=${Date.now()}`, { cache: "no-store" });
+            if (!r.ok) throw new Error(`HTTP ${r.status}`);
+            return r.json();
+        }
+
+        function openWork(app, pushUrl = true) {
+            currentAppId = app.id;
+            document.title = `${app.title || "办公工具"} · P Studio`;
+            galleryShell.classList.add("is-hidden");
+            playerShell.classList.remove("is-hidden");
+            backGalleryBtn.classList.toggle("is-hidden", apps.length <= 1);
+
+            const sep = app.entry.includes("?") ? "&" : "?";
+            playerFrame.src = `${app.entry}${sep}v=${encodeURIComponent(app.version || "1")}&b=${currentBuild || 1}`;
+
+            if (pushUrl) {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.delete("list");
+                nextUrl.searchParams.set("app", app.id);
+                history.replaceState(null, "", nextUrl.pathname + nextUrl.search);
+            }
+        }
+
+        function showGallery(pushUrl = true) {
+            currentAppId = "";
+            document.title = "P Studio · 办公工具集";
+            playerFrame.src = "about:blank";
+            playerShell.classList.add("is-hidden");
+            galleryShell.classList.remove("is-hidden");
+
+            galleryCountText.textContent = `共 ${apps.length} 款办公工具`;
+            galleryGrid.innerHTML = "";
+
+            for (const app of apps) {
+                const card = document.createElement("a");
+                card.className = "work-card";
+                card.href = `?app=${encodeURIComponent(app.id)}`;
+                card.addEventListener("click", (ev) => {
+                    ev.preventDefault();
+                    openWork(app, true);
+                });
+
+                const head = document.createElement("div");
+                head.className = "work-head";
+                const icon = document.createElement("div");
+                icon.className = "work-icon";
+                icon.textContent = app.icon || "P";
+                const tag = document.createElement("span");
+                tag.className = "work-tag";
+                tag.textContent = `${app.categoryLabel || "办公应用"} · v${app.version || "1.0.0"}`;
+                head.append(icon, tag);
+
+                const title = document.createElement("h2");
+                title.className = "work-title";
+                title.textContent = app.title;
+
+                const desc = document.createElement("p");
+                desc.className = "work-desc";
+                desc.textContent = app.description || "";
+
+                const enter = document.createElement("div");
+                enter.className = "work-enter";
+                enter.textContent = "打开工具 →";
+
+                card.append(head, title, desc, enter);
+                galleryGrid.appendChild(card);
+            }
+
+            if (pushUrl) {
+                const nextUrl = new URL(window.location.href);
+                nextUrl.searchParams.delete("app");
+                nextUrl.searchParams.set("list", "1");
+                history.replaceState(null, "", nextUrl.pathname + nextUrl.search);
+            }
+        }
+
+        backGalleryBtn.addEventListener("click", () => showGallery(true));
+
+        async function init() {
+            const [verData, manifest] = await Promise.all([
+                fetchJsonNoCache("/version.json").catch(() => ({})),
+                fetchJsonNoCache("/apps/manifest.json").catch(() => ({ apps: [] }))
+            ]);
+            currentBuild = verData.build || 1;
+            apps = Array.isArray(manifest.apps) ? manifest.apps : [];
+
+            const params = new URLSearchParams(window.location.search);
+            const reqAppId = params.get("app");
+            if (reqAppId) {
+                const target = apps.find((a) => a.id === reqAppId);
+                if (target) {
+                    openWork(target, false);
+                    return;
+                }
+            }
+            showGallery(false);
+        }
+
+        setInterval(async () => {
+            try {
+                const verData = await fetchJsonNoCache("/version.json");
+                if (currentBuild !== null && verData.build && verData.build !== currentBuild) {
+                    currentBuild = verData.build;
+                    const manifest = await fetchJsonNoCache("/apps/manifest.json");
+                    apps = Array.isArray(manifest.apps) ? manifest.apps : [];
+                    if (currentAppId) {
+                        const target = apps.find((a) => a.id === currentAppId) || apps[0];
+                        if (target) openWork(target, false);
+                    } else {
+                        showGallery(false);
+                    }
+                }
+            } catch (_) {}
+        }, 4500);
+
+        init();
+    </script>
+</body>
+</html>

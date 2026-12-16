@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="description" content="P Studio — 面向 PC 日常办公（文档解读、数据总结、周报撰写）与实时 AI 协作的智能工作台" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="P Studio" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#f8fafc" />
+    <title>P Studio · 智能办公与 AI 协作工作台</title>
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem("p_studio_theme");
+                if (saved === "dark" || saved === "light") {
+                    document.documentElement.setAttribute("data-theme", saved);
+                }
+            } catch (e) {}
+        })();
+    </script>
+    <link rel="stylesheet" href="/shared/studio.css?v=1.0.0" />
+</head>
+<body>
+    <div id="studioApp" class="studio-app" data-view="workspace" data-collab="closed" data-collab-wide="0">
+        <header id="studioTopBar" class="studio-topbar">
+            <div class="topbar-left">
+                <button id="backToWorkspaceBtn" class="ghost-btn back-btn is-hidden" type="button" title="返回办公工作台首页">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+                    <span>工作台</span>
+                </button>
+                <div class="brand-lockup">
+                    <img src="/favicon-32x32.png" alt="P Studio" class="brand-logo" width="26" height="26" />
+                    <div class="brand-titles">
+                        <span class="brand-name">P Studio</span>
+                        <span class="brand-tag">PC 办公工作台</span>
+                        <span id="activeAppSubtitle" class="brand-sub is-hidden"></span>
+                    </div>
+                </div>
+            </div>
+
+            <div id="stageToolbar" class="topbar-center is-hidden" aria-label="视图工具栏">
+                <div class="segmented">
+                    <button id="vpDesktopBtn" class="seg-btn is-active" type="button" data-vp="desktop" title="PC 桌面全宽工作视图">桌面宽屏</button>
+                    <button id="vpMobileBtn" class="seg-btn" type="button" data-vp="mobile" title="手机窄屏预览 (390px)">手机预览</button>
+                </div>
+                <a id="openStandaloneLink" class="icon-btn" href="#" target="_blank" rel="noopener" title="在新标签页全屏独立打开此工具（可分享链接）" aria-label="独立窗口打开">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </a>
+                <button id="reloadAppBtn" class="icon-btn" type="button" title="刷新当前工具画面" aria-label="刷新工具">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </button>
+            </div>
+
+            <div class="topbar-right">
+                <a href="/view" target="_blank" rel="noopener" class="ghost-btn hide-on-mobile" title="打开不含 AI 协作侧边栏的纯净工具集页面 (/view)">
+                    <span>纯净工具页</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+                </a>
+
+                <button id="themeToggleBtn" class="icon-btn" type="button" title="切换清爽浅色 / 护眼深色主题" aria-label="切换主题">
+                    <svg id="themeIconSun" class="is-hidden" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    <svg id="themeIconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+                </button>
+
+                <button id="guardToggleBtn" class="guard-pill" type="button" aria-pressed="false" title="切换云端值守状态（开启后本地工程师哨兵实时响应需求）">
+                    <span class="guard-dot" aria-hidden="true"></span>
+                    <span id="guardToggleLabel" class="guard-label">协作休眠</span>
+                </button>
+
+                <button id="versionBtn" class="version-pill hide-on-mobile" type="button" title="查看版本更新记录与历史快照">
+                    <span id="livePulseDot" class="live-dot" aria-hidden="true"></span>
+                    <span id="versionLabel">v1.0.0</span>
+                </button>
+
+                <button id="passcodeBtn" class="icon-btn is-hidden" type="button" title="设置或验证互动访问口令" aria-label="访问口令">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                </button>
+
+                <button id="collabToggleBtn" class="primary-pill" type="button" title="打开 AI 协作舱，直接与专属 AI 工程师沟通需求或发送复杂文档/表格 (快捷键 Alt+C)">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                    <span>AI 协作</span>
+                    <span id="collabUnreadBadge" class="unread-badge is-hidden">0</span>
+                </button>
+            </div>
+        </header>
+
+        <div id="rollbackBanner" class="rollback-banner is-hidden" role="status">
+            <span id="rollbackBannerText" class="rollback-banner-text">正在预览历史快照版本</span>
+            <button id="exitRollbackBtn" class="rollback-exit-btn" type="button">返回最新版本</button>
+        </div>
+
+        <aside id="updateToast" class="update-toast is-hidden" role="status" aria-live="polite">
+            <div class="toast-head">
+                <span id="updateToastBadge" class="toast-badge">新版本已上线</span>
+                <button id="dismissToastBtn" class="toast-close" type="button" aria-label="关闭通知">✕</button>
+            </div>
+            <p id="updateToastMsg" class="toast-msg"></p>
+            <div class="toast-actions">
+                <button id="toastOpenAppBtn" class="btn-primary btn-sm" type="button">立即打开</button>
+            </div>
+        </aside>
+
+        <div class="studio-body">
+            <main class="workspace-pane">
+                <section id="workspaceHomeView" class="workspace-home" aria-label="P Studio 办公工作台">
+                    <!-- Blank Fallback State (if manifest is ever emptied) -->
+                    <div id="emptyWorkspaceState" class="empty-hero-wrap is-hidden">
+                        <div class="empty-hero-card">
+                            <div class="hero-eyebrow">P STUDIO · PC INTELLIGENT OFFICE WORKSPACE</div>
+                            <h1 class="hero-title">面向日常办公的文档处理、数据总结与 AI 实时共创工作台</h1>
+                            <p class="hero-desc">
+                                你可以随时在右侧「AI 协作舱」发送办公需求，支持直接拖入 Word、Excel、CSV、PDF、截图或操作录屏；工程师完成后此页面 3 秒内自动热更新交付成果。
+                            </p>
+                            <div class="hero-cta-row">
+                                <button id="heroStartChatBtn" class="btn-primary btn-lg" type="button">
+                                    <span>打开 AI 协作舱提需求</span>
+                                </button>
+                                <button id="heroQuickUploadBtn" class="btn-secondary btn-lg" type="button">
+                                    <span>上传办公文档 / 表格</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Populated PC Office Workbench State -->
+                    <div id="projectsGridState" class="projects-hub">
+                        <div class="office-welcome-banner">
+                            <div class="welcome-main">
+                                <div class="hero-eyebrow">P STUDIO · PC 智能办公中心</div>
+                                <h1 class="welcome-title">日常文档提炼、表格数据总结与工作汇报一站式工作台</h1>
+                                <p class="welcome-desc">
+                                    下方常用办公工具支持本地秒级解析 <strong>Word (.docx) / Excel (.xlsx) / CSV / PPT / PDF</strong> 并结合云端 AI 一键生成摘要与周报；遇到复杂定制需求或特殊格式文件，随时点右上角 <strong>「AI 协作」</strong> 发给我直接帮你深度处理或开发新工具。
+                                </p>
+                            </div>
+                            <div class="welcome-actions">
+                                <button id="bannerAskAiBtn" class="btn-primary" type="button">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                    <span>找 AI 定制新工具 / 处理文件</span>
+                                </button>
+                                <button id="bannerUploadDocBtn" class="btn-secondary" type="button">
+                                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                    <span>直接传文件给 AI</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="hub-header">
+                            <div class="hub-title-group">
+                                <h2>办公工具与应用库</h2>
+                                <span id="projectsCountBadge" class="count-badge">0 个工具</span>
+                            </div>
+                            <div class="hub-controls">
+                                <input id="appSearchInput" class="search-input" type="search" placeholder="搜索工具名称或功能..." autocomplete="off" />
+                                <button id="newProjectReqBtn" class="btn-secondary" type="button">+ 提新工具需求</button>
+                            </div>
+                        </div>
+                        <nav id="categoryBar" class="category-bar" aria-label="工具分类筛选"></nav>
+                        <div id="appsGrid" class="apps-grid"></div>
+                    </div>
+                </section>
+
+                <section id="stageContainer" class="stage-container is-hidden" aria-label="工具运行视图">
+                    <div id="stageFrameWrap" class="stage-frame-wrap" data-viewport="desktop">
+                        <iframe
+                            id="appFrame"
+                            class="app-frame"
+                            title="办公工具画布"
+                            src="about:blank"
+                            allow="autoplay; clipboard-read; clipboard-write; fullscreen"
+                        ></iframe>
+                    </div>
+                </section>
+            </main>
+
+            <!-- Dockable & Expandable PC AI Collaborator Panel -->
+            <aside id="collabPanel" class="collab-panel is-hidden" aria-label="AI 协作面板">
+                <div id="dropZoneOverlay" class="dropzone-overlay is-hidden">
+                    <div class="dropzone-box">
+                        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        <span>松开即可上传 Word / Excel / PDF / CSV / 截图或视频</span>
+                    </div>
+                </div>
+
+                <div class="collab-header">
+                    <div class="collab-title-wrap">
+                        <span class="collab-title">AI 协作舱</span>
+                        <span id="collabSyncHint" class="collab-sub">云端实时同步</span>
+                    </div>
+                    <div class="collab-header-actions">
+                        <button id="expandCollabBtn" class="icon-btn hide-on-mobile" type="button" title="切换宽屏对话视图 (580px / 430px)" aria-label="切换侧栏宽度">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                        </button>
+                        <button id="refreshMailboxBtn" class="icon-btn" type="button" title="同步最新消息" aria-label="同步最新消息">
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                        </button>
+                        <button id="closeCollabBtn" class="icon-btn" type="button" title="收起协作面板" aria-label="收起协作面板">✕</button>
+                    </div>
+                </div>
+
+                <div id="contextBar" class="context-bar">
+                    <span class="context-label">关联目标：</span>
+                    <select id="targetScopeSelect" class="context-select" aria-label="选择需求关联工具">
+                        <option value="">新建定制工具 / 综合办公处理</option>
+                    </select>
+                </div>
+
+                <div id="dispatchBanner" class="dispatch-banner is-hidden">
+                    <div class="dispatch-info">
+                        <span id="dispatchPendingText">已暂存 1 条办公需求，可继续补充文档/表格，确认后点击右侧执行</span>
+                    </div>
+                    <button id="dispatchNowBtn" class="btn-primary btn-sm" type="button">提交执行</button>
+                </div>
+
+                <div id="chatTimeline" class="chat-timeline" role="log" aria-live="polite"></div>
+
+                <div id="stagingTray" class="staging-tray is-hidden" aria-label="待发送文件列表"></div>
+
+                <form id="collabComposer" class="collab-composer">
+                    <input
+                        id="mediaFileInput"
+                        type="file"
+                        class="sr-only"
+                        multiple
+                        accept=".docx,.doc,.xlsx,.xls,.csv,.tsv,.pptx,.ppt,.pdf,.txt,.md,.json,.rtf,.zip,image/*,video/*,audio/*"
+                    />
+                    <textarea
+                        id="chatInput"
+                        class="chat-textarea"
+                        rows="3"
+                        placeholder="直接跟我沟通：把需要深度处理的文档/表格拖进来，或者告诉我你想新做什么办公小工具（支持 Ctrl+V 粘贴截图，Enter 发送）..."
+                    ></textarea>
+                    <div class="composer-toolbar">
+                        <div class="composer-tools-left">
+                            <button id="attachMediaBtn" class="tool-btn" type="button" title="上传 Word、Excel、CSV、PDF、PPT、截图或录屏视频">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                                <span>上传文档 / 表格 / 截图</span>
+                            </button>
+                            <button id="voiceInputBtn" class="tool-btn" type="button" title="语音口述需求并自动转为文字">
+                                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/><line x1="8" y1="23" x2="16" y2="23"/></svg>
+                                <span id="voiceBtnLabel">语音</span>
+                            </button>
+                        </div>
+                        <div class="composer-tools-right">
+                            <button id="sendMsgBtn" class="btn-primary btn-sm" type="submit">发送</button>
+                        </div>
+                    </div>
+                </form>
+            </aside>
+        </div>
+
+        <div id="drawerBackdrop" class="drawer-backdrop is-hidden"></div>
+
+        <!-- Version History & Snapshot Time Machine Drawer -->
+        <section id="historyDrawer" class="studio-drawer is-hidden" aria-label="版本记录与快照回退">
+            <div class="drawer-header">
+                <h3>版本记录与历史快照</h3>
+                <button id="closeHistoryBtn" class="icon-btn" type="button" aria-label="关闭版本抽屉">✕</button>
+            </div>
+            <div class="drawer-body">
+                <div id="snapshotsSection" class="drawer-section is-hidden">
+                    <h4 class="section-label">当前工具可预览快照</h4>
+                    <div id="snapshotList" class="history-list"></div>
+                </div>
+                <div class="drawer-section">
+                    <h4 class="section-label">工作台交付日志</h4>
+                    <div id="historyList" class="history-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Passcode Dialog Box -->
+        <div id="passcodeModal" class="modal-overlay is-hidden" role="dialog" aria-modal="true" aria-labelledby="passcodeModalTitle">
+            <div class="modal-card">
+                <div class="modal-header">
+                    <h3 id="passcodeModalTitle">输入协作访问口令</h3>
+                    <button id="closePasscodeModalBtn" class="icon-btn" type="button" aria-label="关闭对话框">✕</button>
+                </div>
+                <p class="modal-desc">浏览与本地解析文档免密可用；调用云端 AI、发送需求或上传办公文件需验证访问口令（验证一次后本机自动记住）。</p>
+                <form id="passcodeForm" class="modal-form">
+                    <input
+                        id="passcodeInput"
+                        class="modal-input"
+                        type="password"
+                        placeholder="请输入访问口令"
+                        autocomplete="current-password"
+                    />
+                    <p id="passcodeErrorMsg" class="modal-error is-hidden"></p>
+                    <div class="modal-actions">
+                        <button id="cancelPasscodeBtn" class="btn-secondary" type="button">取消</button>
+                        <button id="submitPasscodeBtn" class="btn-primary" type="submit">验证并继续</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Fullscreen Media Lightbox -->
+        <div id="mediaLightbox" class="lightbox-overlay is-hidden" role="dialog" aria-modal="true" aria-label="文件预览">
+            <div class="lightbox-topbar">
+                <span id="lightboxTitle" class="lightbox-title"></span>
+                <div class="lightbox-actions">
+                    <a id="lightboxDownloadLink" class="ghost-btn" href="#" download target="_blank" rel="noopener" style="color:#f8fafc;border-color:rgba(255,255,255,0.25);">下载原文件</a>
+                    <button id="closeLightboxBtn" class="icon-btn" type="button" aria-label="关闭预览">✕</button>
+                </div>
+            </div>
+            <div id="lightboxBody" class="lightbox-body"></div>
+        </div>
+    </div>
+
+    <script type="module" src="/shared/studio.js?v=1.0.0"></script>
+</body>
+</html>
