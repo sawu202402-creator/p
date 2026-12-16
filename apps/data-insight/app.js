@@ -14,8 +14,10 @@ import {
     exportAsMarkdown,
     exportAsCsv,
     copyTextToClipboard,
-    sendToStudioCollaborator
-} from "/shared/office-ai.js?v=1.0.0";
+    sendToStudioCollaborator,
+    bindFullPageDropzone,
+    initHostFileReceiver
+} from "/shared/office-ai.js?v=1.2.0";
 
 initSubAppThemeSync();
 
@@ -161,18 +163,16 @@ class DataInsightApp {
             }
         });
 
-        this.dropZone.addEventListener("dragover", (ev) => {
-            ev.preventDefault();
-            this.dropZone.classList.add("is-dragover");
+        bindFullPageDropzone({
+            onFiles: (files) => {
+                if (files && files[0]) this.loadSpreadsheetFile(files[0]);
+            },
+            title: "松开鼠标，直接导入数据表生成透视与图表",
+            subtitle: "支持 Excel (.xlsx 多工作表)、CSV、TSV 与 JSON 数据文件"
         });
-        this.dropZone.addEventListener("dragleave", () => {
-            this.dropZone.classList.remove("is-dragover");
-        });
-        this.dropZone.addEventListener("drop", (ev) => {
-            ev.preventDefault();
-            this.dropZone.classList.remove("is-dragover");
-            const f = ev.dataTransfer?.files?.[0];
-            if (f) this.loadSpreadsheetFile(f);
+
+        initHostFileReceiver((files) => {
+            if (files && files[0]) this.loadSpreadsheetFile(files[0]);
         });
 
         this.sampleSalesBtn.addEventListener("click", () => this.loadSample("sales"));

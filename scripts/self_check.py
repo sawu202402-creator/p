@@ -404,6 +404,49 @@ def run_e2e_browser_checks(registered_apps):
                     assert zf.testzip() is None, "导出的 .pptx ZIP CRC 校验异常"
 
                 assert not office_errors, f"三大办公应用交互异常: {office_errors}"
+
+                # 2d. Direct Drag & Drop onto Workspace Verification (both inside sub-app workspace & main studio workspace)
+                import base64
+                docx_b64 = base64.b64encode(docx_bytes).decode("ascii")
+                xlsx_b64 = base64.b64encode(xlsx_bytes).decode("ascii")
+
+                # Test dropping a .docx directly onto the Report Writer textarea (#rawNotesInput)
+                page.evaluate(
+                    """(b64) => {
+                        const bin = atob(b64);
+                        const u8 = new Uint8Array(bin.length);
+                        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+                        const dt = new DataTransfer();
+                        dt.items.add(new File([u8], "dropped_into_report.docx", {
+                            type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                        }));
+                        const target = document.querySelector("#rawNotesInput");
+                        target.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+                    }""",
+                    docx_b64
+                )
+                page.wait_for_function("() => document.querySelector('#rawNotesInput').value.includes('2026年度运营复盘专报')")
+
+                # Test dropping an .xlsx directly onto Main Studio Workspace Home (#workspaceHomeView) -> auto-opens Data Insight & loads spreadsheet!
+                page.goto(base_url, wait_until="networkidle")
+                page.evaluate(
+                    """(b64) => {
+                        const bin = atob(b64);
+                        const u8 = new Uint8Array(bin.length);
+                        for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+                        const dt = new DataTransfer();
+                        dt.items.add(new File([u8], "workspace_drop_revenue.xlsx", {
+                            type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                        }));
+                        const ws = document.querySelector("#workspaceHomeView");
+                        ws.dispatchEvent(new DragEvent("drop", { bubbles: true, cancelable: true, dataTransfer: dt }));
+                    }""",
+                    xlsx_b64
+                )
+                page.wait_for_selector("#stageContainer:not(.is-hidden)")
+                stage_frame = page.frame_locator("#appFrame")
+                stage_frame.locator("#datasetTitle:has-text('workspace_drop_revenue.xlsx')").wait_for(timeout=6000)
+
                 context.close()
 
                 print("✅ [4/5] 三大办公应用真实 .docx/.xlsx 解析、透视核算与周报生成验收通过")

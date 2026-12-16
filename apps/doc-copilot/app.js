@@ -12,8 +12,10 @@ import {
     exportAsWordDoc,
     exportAsMarkdown,
     copyTextToClipboard,
-    sendToStudioCollaborator
-} from "/shared/office-ai.js?v=1.0.0";
+    sendToStudioCollaborator,
+    bindFullPageDropzone,
+    initHostFileReceiver
+} from "/shared/office-ai.js?v=1.2.0";
 import {
     markdownToSlideDeck,
     exportDeckAsPptx
@@ -142,25 +144,19 @@ class DocCopilotApp {
         this.dropBox.addEventListener("click", () => this.fileInput.click());
 
         this.fileInput.addEventListener("change", () => {
-            if (this.fileInput.files && this.fileInput.files[0]) {
-                this.handleFileImport(this.fileInput.files[0]);
+            if (this.fileInput.files && this.fileInput.files.length > 0) {
+                this.handleFilesImport(Array.from(this.fileInput.files));
                 this.fileInput.value = "";
             }
         });
 
-        this.dropBox.addEventListener("dragover", (ev) => {
-            ev.preventDefault();
-            this.dropBox.classList.add("is-dragover");
+        bindFullPageDropzone({
+            onFiles: (files) => this.handleFilesImport(files),
+            title: "松开鼠标，直接上传并解析办公文档",
+            subtitle: "支持 Word (.docx)、PPT (.pptx)、PDF、Excel (.xlsx/.csv)、Markdown 与 TXT"
         });
-        this.dropBox.addEventListener("dragleave", () => {
-            this.dropBox.classList.remove("is-dragover");
-        });
-        this.dropBox.addEventListener("drop", (ev) => {
-            ev.preventDefault();
-            this.dropBox.classList.remove("is-dragover");
-            const file = ev.dataTransfer?.files?.[0];
-            if (file) this.handleFileImport(file);
-        });
+
+        initHostFileReceiver((files) => this.handleFilesImport(files));
 
         this.sourceInput.addEventListener("input", () => {
             clearTimeout(this._debounceTimer);
@@ -256,6 +252,34 @@ class DocCopilotApp {
         this.currentMode = mode;
         for (const tab of this.modeTabs) {
             tab.classList.toggle("is-active", tab.dataset.mode === mode);
+        }
+    }
+
+    async handleFilesImport(files) {
+        const list = Array.from(files || []).filter(Boolean);
+        if (list.length === 0) return;
+        if (list.length === 1) {
+            return await this.handleFileImport(list[0]);
+        }
+
+        this._showNotice(`正在批量解析 ${list.length} 份办公文档...`);
+        try {
+            const blocks = [];
+            let totalTables = 0;
+            for (const f of list) {
+                const p = await parseAnyOfficeDocumentFile(f);
+                totalTables += p.tables.length;
+                blocks.push(`# 文档：${f.name}\n\n${p.text}`);
+            }
+            const mergedText = blocks.join("\n\n---\n\n");
+            const label = `${list[0].name} 等 ${list.length} 份文档`;
+            this.currentFileName = label;
+            this.sourceInput.value = mergedText;
+            const mergedProfile = buildDocumentProfile(mergedText, { fileName: label });
+            this._applyProfileToDom(mergedProfile);
+            this._showNotice(`✅ 已合并导入 ${list.length} 份文档（共 ${mergedProfile.charCount} 字${totalTables ? `，含 ${totalTables} 张表格` : ""}）`);
+        } catch (err) {
+            this._showNotice(`解析失败：${err.message || err}`, true);
         }
     }
 

@@ -20,7 +20,7 @@
             <div class="topbar-actions">
                 <button id="sampleReportBtn" class="o-btn o-btn-sm" type="button">载入汇报示例</button>
                 <button id="importFileBtn" class="o-btn o-btn-sm" type="button">从文档/表格导入素材</button>
-                <input id="materialFileInput" type="file" class="is-hidden" accept=".docx,.xlsx,.csv,.tsv,.pptx,.pdf,.md,.txt" />
+                <input id="materialFileInput" type="file" class="is-hidden" multiple accept=".docx,.xlsx,.csv,.tsv,.pptx,.pdf,.md,.txt,.json" />
                 <button id="escalateReportBtn" class="o-btn o-btn-soft o-btn-sm" type="button">
                     发至 AI 协作舱定制专属模板
                 </button>
@@ -54,6 +54,17 @@
                 <div class="meta-inputs">
                     <input id="authorDeptInput" class="meta-input" type="text" placeholder="可选：汇报部门 / 岗位（例如：市场运营组 / 项目负责人）" />
                     <input id="periodInput" class="meta-input" type="text" placeholder="可选：汇报周期（例如：2026年第50周 / 年度述职汇报）" />
+                </div>
+
+                <div id="reportDropBox" class="report-drop-box">
+                    <div class="report-drop-left">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        <div>
+                            <strong>直接将文档或表格拖入工作区任意位置即可上传</strong>
+                            <span>支持 .docx / .xlsx / .csv / .pptx / .pdf / .md / .txt（可多文件同时拖入）</span>
+                        </div>
+                    </div>
+                    <button id="dropBoxPickBtn" class="o-btn o-btn-sm" type="button">选择文件</button>
                 </div>
 
                 <div class="notes-head">
@@ -226,6 +237,6 @@
         </div>
     </div>
 
-    <script type="module" src="./app.js?v=1.1.0"></script>
+    <script type="module" src="./app.js?v=1.2.0"></script>
 </body>
 </html>

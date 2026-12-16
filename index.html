@@ -24,7 +24,7 @@
             } catch (e) {}
         })();
     </script>
-    <link rel="stylesheet" href="/shared/studio.css?v=1.0.0" />
+    <link rel="stylesheet" href="/shared/studio.css?v=1.2.0" />
 </head>
 <body>
     <div id="studioApp" class="studio-app" data-view="workspace" data-collab="closed" data-collab-wide="0">
@@ -107,7 +107,21 @@
         </aside>
 
         <div class="studio-body">
-            <main class="workspace-pane">
+            <main id="workspacePane" class="workspace-pane">
+                <!-- Full-Workspace Drag & Drop Overlay -->
+                <div id="workspaceDropOverlay" class="ws-drop-overlay is-hidden" aria-hidden="true">
+                    <div class="ws-drop-card">
+                        <div class="ws-drop-icon">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                        </div>
+                        <strong>松开鼠标，直接在工作区打开并解析文件</strong>
+                        <span>Excel / CSV 自动进入数据透视 · Word / PDF / PPT 自动进入文档解读（也可直接拖到指定工具卡片上）</span>
+                        <div id="wsDropToAiTarget" class="ws-drop-ai-zone">
+                            或拖到此处松开：直接上传至「AI 协作舱」发给工程师处理
+                        </div>
+                    </div>
+                </div>
+
                 <section id="workspaceHomeView" class="workspace-home" aria-label="P Studio 办公工作台">
                     <!-- Blank Fallback State (if manifest is ever emptied) -->
                     <div id="emptyWorkspaceState" class="empty-hero-wrap is-hidden">
@@ -147,6 +161,30 @@
                                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                                     <span>直接传文件给 AI</span>
                                 </button>
+                            </div>
+                        </div>
+
+                        <!-- Direct Workspace Drag & Drop Upload Bar -->
+                        <div id="workspaceQuickDrop" class="ws-quick-drop" role="region" aria-label="工作区文件拖拽上传区">
+                            <input
+                                id="workspaceDirectFileInput"
+                                type="file"
+                                class="sr-only"
+                                multiple
+                                accept=".docx,.doc,.xlsx,.xls,.csv,.tsv,.pptx,.ppt,.pdf,.txt,.md,.json,.rtf,.zip,image/*,video/*,audio/*"
+                            />
+                            <div class="ws-quick-left">
+                                <div class="ws-quick-badge">
+                                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+                                </div>
+                                <div class="ws-quick-texts">
+                                    <strong>直接把文件拖到工作区即可上传使用（也可直接拖到下方任一工具卡片上）</strong>
+                                    <span>支持 Word (.docx) / Excel (.xlsx) / CSV / PPT (.pptx) / PDF / TXT / 图片与视频，自动匹配工具秒开或一键转交 AI</span>
+                                </div>
+                            </div>
+                            <div class="ws-quick-actions">
+                                <button id="wsQuickOpenBtn" class="btn-primary btn-sm" type="button">选择文件直接打开</button>
+                                <button id="wsQuickToAiBtn" class="btn-secondary btn-sm" type="button">上传至 AI 协作舱</button>
                             </div>
                         </div>
 
@@ -312,6 +350,6 @@
         </div>
     </div>
 
-    <script type="module" src="/shared/studio.js?v=1.0.0"></script>
+    <script type="module" src="/shared/studio.js?v=1.2.0"></script>
 </body>
 </html>

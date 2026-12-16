@@ -34,13 +34,14 @@
                         id="docFileInput"
                         type="file"
                         class="is-hidden"
+                        multiple
                         accept=".docx,.pptx,.pdf,.xlsx,.csv,.tsv,.md,.txt,.html,.json"
                     />
                     <div class="drop-main">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 12 15 15"/></svg>
                         <div>
-                            <strong>点击选择或将办公文档拖拽至此</strong>
-                            <span>支持 .docx / .pptx / .pdf / .xlsx / .csv / .md / .txt（本地毫秒级解析）</span>
+                            <strong>直接将办公文档拖拽至工作区任意位置（或点击选择）</strong>
+                            <span>支持单份或多份 .docx / .pptx / .pdf / .xlsx / .csv / .md / .txt 秒级解析</span>
                         </div>
                     </div>
                     <button id="pickDocBtn" class="o-btn o-btn-sm" type="button">选择本地文件</button>
@@ -120,6 +121,6 @@
         </main>
     </div>
 
-    <script type="module" src="./app.js?v=1.0.0"></script>
+    <script type="module" src="./app.js?v=1.2.0"></script>
 </body>
 </html>

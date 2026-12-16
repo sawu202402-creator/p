@@ -8,7 +8,7 @@
  * 4. 每 3 秒轮询 /version.json，发现新版本或新定制工具后原地热更新工作台与当前画面；
  * 5. 管理版本交付历史抽屉与历史快照时光机预览。
  */
-import { CollaboratorController } from "/shared/collaborator.js?v=1.0.0";
+import { CollaboratorController } from "/shared/collaborator.js?v=1.2.0";
 
 const STORAGE_THEME_KEY = "p_studio_theme";
 
@@ -24,6 +24,7 @@ class PStudioApp {
         this.theme = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
         this._versionTimer = null;
         this._versionInFlight = false;
+        this._pendingFrameFiles = null;
 
         this._bindElements();
         this.collaborator = new CollaboratorController({
@@ -54,6 +55,14 @@ class PStudioApp {
 
         this.versionBtn = document.getElementById("versionBtn");
         this.versionLabel = document.getElementById("versionLabel");
+
+        this.workspacePane = document.getElementById("workspacePane");
+        this.workspaceDropOverlay = document.getElementById("workspaceDropOverlay");
+        this.wsDropToAiTarget = document.getElementById("wsDropToAiTarget");
+        this.workspaceQuickDrop = document.getElementById("workspaceQuickDrop");
+        this.workspaceDirectFileInput = document.getElementById("workspaceDirectFileInput");
+        this.wsQuickOpenBtn = document.getElementById("wsQuickOpenBtn");
+        this.wsQuickToAiBtn = document.getElementById("wsQuickToAiBtn");
 
         this.workspaceHomeView = document.getElementById("workspaceHomeView");
         this.emptyState = document.getElementById("emptyWorkspaceState");
@@ -117,7 +126,11 @@ class PStudioApp {
         this.vpMobileBtn.addEventListener("click", () => this.setViewport("mobile"));
         this.reloadAppBtn.addEventListener("click", () => this.reloadActiveFrame());
 
-        this.appFrame.addEventListener("load", () => this._broadcastThemeToFrame());
+        this.appFrame.addEventListener("load", () => {
+            this._broadcastThemeToFrame();
+        });
+
+        this._bindWorkspaceFileDropEvents();
 
         this.searchInput.addEventListener("input", () => {
             this.searchQuery = (this.searchInput.value || "").trim().toLowerCase();
@@ -149,9 +162,14 @@ class PStudioApp {
             }
         });
 
-        // Sub-app -> Host Studio AI Collaborator escalation bridge
+        // Sub-app -> Host Studio AI Collaborator escalation & ready handshake bridge
         window.addEventListener("message", (ev) => {
-            if (!ev.data || ev.data.type !== "p-studio:collaborate") return;
+            if (!ev.data) return;
+            if (ev.data.type === "p-studio:subapp-ready") {
+                this._flushPendingFilesToFrame();
+                return;
+            }
+            if (ev.data.type !== "p-studio:collaborate") return;
             this.collaborator.open({ focusInput: true });
             if (ev.data.appId && this.apps.some((a) => a.id === ev.data.appId)) {
                 this.collaborator.targetSelect.value = ev.data.appId;
@@ -167,6 +185,171 @@ class PStudioApp {
                 this._checkVersionOnce();
             }
         });
+    }
+
+    _bindWorkspaceFileDropEvents() {
+        const hasFiles = (ev) => {
+            const types = ev.dataTransfer?.types;
+            return Boolean(types && Array.from(types).includes("Files"));
+        };
+
+        if (this.workspaceQuickDrop && this.workspaceDirectFileInput) {
+            this.workspaceQuickDrop.addEventListener("click", (ev) => {
+                if (ev.target.closest("#wsQuickToAiBtn")) return;
+                this.workspaceDirectFileInput.click();
+            });
+            if (this.wsQuickOpenBtn) {
+                this.wsQuickOpenBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    this.workspaceDirectFileInput.click();
+                });
+            }
+            if (this.wsQuickToAiBtn) {
+                this.wsQuickToAiBtn.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    this.collaborator.open({ focusInput: false, triggerUpload: true });
+                });
+            }
+            this.workspaceDirectFileInput.addEventListener("change", () => {
+                const files = Array.from(this.workspaceDirectFileInput.files || []);
+                this.workspaceDirectFileInput.value = "";
+                if (files.length > 0) {
+                    this.routeDroppedWorkspaceFiles(files);
+                }
+            });
+        }
+
+        if (!this.workspacePane || !this.workspaceDropOverlay) return;
+
+        let dragDepth = 0;
+        const hideWsDrop = () => {
+            dragDepth = 0;
+            this.workspaceDropOverlay.classList.add("is-hidden");
+            if (this.wsDropToAiTarget) this.wsDropToAiTarget.classList.remove("is-hover");
+            document.querySelectorAll(".app-card.is-drop-hover").forEach((el) => el.classList.remove("is-drop-hover"));
+        };
+
+        this.workspacePane.addEventListener("dragenter", (ev) => {
+            if (!hasFiles(ev)) return;
+            ev.preventDefault();
+            dragDepth += 1;
+            this.workspaceDropOverlay.classList.remove("is-hidden");
+        });
+
+        this.workspacePane.addEventListener("dragover", (ev) => {
+            if (!hasFiles(ev)) return;
+            ev.preventDefault();
+            if (ev.dataTransfer) ev.dataTransfer.dropEffect = "copy";
+            this.workspaceDropOverlay.classList.remove("is-hidden");
+
+            const card = ev.target.closest?.(".app-card");
+            document.querySelectorAll(".app-card.is-drop-hover").forEach((el) => {
+                if (el !== card) el.classList.remove("is-drop-hover");
+            });
+            if (card) card.classList.add("is-drop-hover");
+        });
+
+        this.workspacePane.addEventListener("dragleave", (ev) => {
+            if (!hasFiles(ev)) return;
+            dragDepth = Math.max(0, dragDepth - 1);
+            if (dragDepth === 0 || !this.workspacePane.contains(ev.relatedTarget)) {
+                hideWsDrop();
+            }
+        });
+
+        if (this.wsDropToAiTarget) {
+            this.wsDropToAiTarget.addEventListener("dragenter", () => this.wsDropToAiTarget.classList.add("is-hover"));
+            this.wsDropToAiTarget.addEventListener("dragleave", () => this.wsDropToAiTarget.classList.remove("is-hover"));
+            this.wsDropToAiTarget.addEventListener("drop", (ev) => {
+                if (!hasFiles(ev)) return;
+                ev.preventDefault();
+                ev.stopPropagation();
+                hideWsDrop();
+                const files = Array.from(ev.dataTransfer?.files || []);
+                if (files.length > 0) {
+                    this.collaborator.open({ focusInput: true });
+                    this.collaborator.enqueueFiles(files);
+                }
+            });
+        }
+
+        this.workspacePane.addEventListener("drop", (ev) => {
+            if (!hasFiles(ev)) return;
+            ev.preventDefault();
+            const targetCard = ev.target.closest?.(".app-card");
+            const explicitAppId = targetCard?.dataset?.appId || "";
+            hideWsDrop();
+            const files = Array.from(ev.dataTransfer?.files || []);
+            if (files.length > 0) {
+                this.routeDroppedWorkspaceFiles(files, explicitAppId);
+            }
+        });
+    }
+
+    async routeDroppedWorkspaceFiles(files, explicitAppId = "") {
+        const list = Array.from(files || []).filter(Boolean);
+        if (list.length === 0) return;
+
+        // If user dropped directly onto a specific office app card, open that app with the file(s)
+        if (explicitAppId && this.apps.some((a) => a.id === explicitAppId)) {
+            await this.openAppWithFiles(explicitAppId, list);
+            return;
+        }
+
+        // Infer best office tool from primary file extension
+        const first = list[0];
+        const ext = (String(first.name || "").split(".").pop() || "").toLowerCase();
+        const mime = String(first.type || "").toLowerCase();
+
+        if (["xlsx", "csv", "tsv"].includes(ext) && this.apps.some((a) => a.id === "data-insight")) {
+            await this.openAppWithFiles("data-insight", list);
+            return;
+        }
+
+        if (["docx", "pptx", "pdf", "md", "txt", "html", "htm", "json"].includes(ext) && this.apps.some((a) => a.id === "doc-copilot")) {
+            await this.openAppWithFiles("doc-copilot", list);
+            return;
+        }
+
+        // Images, videos, audio, archives (.zip), or legacy binary (.doc/.xls) -> upload straight into AI Collaborator!
+        if (mime.startsWith("image/") || mime.startsWith("video/") || mime.startsWith("audio/") || true) {
+            this.collaborator.open({ focusInput: true });
+            this.collaborator.enqueueFiles(list);
+        }
+    }
+
+    async openAppWithFiles(appId, files) {
+        const serialized = [];
+        for (const f of files) {
+            try {
+                const ab = await f.arrayBuffer();
+                serialized.push({
+                    name: f.name || "file",
+                    mime: f.type || "application/octet-stream",
+                    buffer: ab
+                });
+            } catch (_) {}
+        }
+        this._pendingFrameFiles = { targetAppId: appId, files: serialized };
+        if (this.activeAppId === appId && this.appRoot.dataset.view === "stage") {
+            this._flushPendingFilesToFrame();
+        } else {
+            this.openApp(appId);
+        }
+    }
+
+    _flushPendingFilesToFrame() {
+        if (!this._pendingFrameFiles || !Array.isArray(this._pendingFrameFiles.files)) return;
+        if (!this.appFrame || !this.appFrame.contentWindow) return;
+        if (this.activeAppId !== this._pendingFrameFiles.targetAppId) return;
+        const payload = this._pendingFrameFiles.files;
+        this._pendingFrameFiles = null;
+        try {
+            this.appFrame.contentWindow.postMessage({
+                type: "p-studio:open-files",
+                files: payload
+            }, "*");
+        } catch (_) {}
     }
 
     toggleTheme() {
@@ -369,6 +552,7 @@ class PStudioApp {
         for (const app of filtered) {
             const card = document.createElement("article");
             card.className = "app-card";
+            card.dataset.appId = app.id;
 
             const top = document.createElement("div");
             top.className = "app-card-top";

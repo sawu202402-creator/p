@@ -15,8 +15,10 @@ import {
     exportAsWordDoc,
     exportAsMarkdown,
     copyTextToClipboard,
-    sendToStudioCollaborator
-} from "/shared/office-ai.js?v=1.1.0";
+    sendToStudioCollaborator,
+    bindFullPageDropzone,
+    initHostFileReceiver
+} from "/shared/office-ai.js?v=1.2.0";
 import {
     PPT_THEMES,
     markdownToSlideDeck,
@@ -88,6 +90,8 @@ class ReportWriterApp {
 
         this.sampleBtn = document.getElementById("sampleReportBtn");
         this.importFileBtn = document.getElementById("importFileBtn");
+        this.reportDropBox = document.getElementById("reportDropBox");
+        this.dropBoxPickBtn = document.getElementById("dropBoxPickBtn");
         this.fileInput = document.getElementById("materialFileInput");
         this.escalateBtn = document.getElementById("escalateReportBtn");
 
@@ -221,30 +225,29 @@ class ReportWriterApp {
         });
 
         this.importFileBtn.addEventListener("click", () => this.fileInput.click());
+        if (this.reportDropBox) {
+            this.reportDropBox.addEventListener("click", () => this.fileInput.click());
+        }
+        if (this.dropBoxPickBtn) {
+            this.dropBoxPickBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.fileInput.click();
+            });
+        }
         this.fileInput.addEventListener("change", async () => {
-            const file = this.fileInput.files?.[0];
-            if (!file) return;
+            const files = Array.from(this.fileInput.files || []);
+            if (files.length === 0) return;
             this.fileInput.value = "";
-            this._showNotice(`正在从《${file.name}》提取内容素材...`);
-            try {
-                const profile = await parseAnyOfficeDocumentFile(file);
-                const cur = (this.rawNotesInput.value || "").trim();
-                const snippet = profile.text.slice(0, 8000);
-                this.rawNotesInput.value = cur
-                    ? `${cur}\n\n【导入文档：${file.name}】\n${snippet}`
-                    : snippet;
-                this._persistScratchpad();
-                this.deck = markdownToSlideDeck(profile.text, {
-                    ...this._getMeta(),
-                    title: file.name.replace(/\.[^.]+$/, "")
-                });
-                this.activeSlideIdx = 0;
-                this._renderPptStudio();
-                this._showNotice(`✅ 已导入《${file.name}》，可直接点击左下方「一键生成 PPT 演示」或「生成文档版总结」。`);
-            } catch (err) {
-                this._showNotice(`导入失败：${err.message || err}`, true);
-            }
+            await this.importMaterialFiles(files);
         });
+
+        bindFullPageDropzone({
+            onFiles: (files) => this.importMaterialFiles(files),
+            title: "松开鼠标，直接将文档/表格导入总结与 PPT 工作区",
+            subtitle: "支持 Word (.docx)、Excel (.xlsx/.csv)、PPT (.pptx)、PDF、Markdown 与 TXT"
+        });
+
+        initHostFileReceiver((files) => this.importMaterialFiles(files));
 
         this.generateBtn.addEventListener("click", () => {
             this.switchView("doc");
@@ -450,6 +453,38 @@ class ReportWriterApp {
                 promptText: "你好，我想在「工作总结与 PPT 演示中心」里进一步定制专属的 PPT 版式或上传公司母版参考文件："
             });
         });
+    }
+
+    async importMaterialFiles(files) {
+        const list = Array.from(files || []).filter(Boolean);
+        if (list.length === 0) return;
+
+        const names = list.map((f) => f.name).join("、");
+        this._showNotice(`正在从《${names}》提取内容素材...`);
+        try {
+            const blocks = [];
+            for (const f of list) {
+                const profile = await parseAnyOfficeDocumentFile(f);
+                blocks.push(list.length > 1 ? `## 素材：${f.name}\n${profile.text.slice(0, 8000)}` : profile.text.slice(0, 10000));
+            }
+            const combined = blocks.join("\n\n");
+            const cur = (this.rawNotesInput.value || "").trim();
+            this.rawNotesInput.value = cur && list.length === 1 && cur.length < 3000
+                ? `${cur}\n\n【导入文档：${list[0].name}】\n${combined}`
+                : combined;
+            this._persistScratchpad();
+
+            const deckTitle = list[0].name.replace(/\.[^.]+$/, "");
+            this.deck = markdownToSlideDeck(combined, {
+                ...this._getMeta(),
+                title: deckTitle
+            });
+            this.activeSlideIdx = 0;
+            this._renderPptStudio();
+            this._showNotice(`✅ 已将《${names}》导入工作区，可直接点击左下方「一键生成 PPT 演示」或切换至右侧「PPT 幻灯片演示」查看！`);
+        } catch (err) {
+            this._showNotice(`导入失败：${err.message || err}`, true);
+        }
     }
 
     switchView(view) {

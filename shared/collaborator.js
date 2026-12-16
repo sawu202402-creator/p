@@ -304,7 +304,6 @@ export class CollaboratorController {
             });
         };
         bindDropTarget(this.panel);
-        bindDropTarget(document.getElementById("workspaceHomeView"));
 
         this.chatInput.addEventListener("keydown", (ev) => {
             if (ev.key === "Enter" && !ev.shiftKey && !ev.isComposing) {
