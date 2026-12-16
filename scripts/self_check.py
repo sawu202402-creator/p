@@ -59,6 +59,7 @@ def check_json_and_files():
         "shared/collaborator.js",
         "shared/office-parser.js",
         "shared/office-ai.js",
+        "shared/office-pptx.js",
         "shared/office-theme.css",
         "scripts/mailbox_cli.mjs",
         "scripts/dev_server.mjs",
@@ -102,6 +103,7 @@ def check_js_syntax():
         "shared/collaborator.js",
         "shared/office-parser.js",
         "shared/office-ai.js",
+        "shared/office-pptx.js",
         "scripts/mailbox_cli.mjs",
         "scripts/dev_server.mjs",
     ]
@@ -374,12 +376,33 @@ def run_e2e_browser_checks(registered_apps):
                 page.wait_for_selector("#aiReportProse:not(.is-hidden)")
                 assert len(page.text_content("#aiReportProse") or "") > 30, "Data Insight AI 数据总结为空"
 
-                # 2c. Report Writer: load sample & generate weekly report + save archive
+                # 2c. Report Writer: load sample & generate weekly report + save archive + 16:9 PPT slideshow & .pptx export
                 page.goto(f"{base_url}/apps/report-writer/index.html", wait_until="networkidle")
                 page.click("#sampleReportBtn")
                 page.wait_for_selector("#draftProse:not(.is-hidden)")
                 page.click("#saveArchiveBtn")
                 assert page.locator("#archiveSelect option").count() == 2, "周报历史存档未写入"
+
+                # Test 16:9 PPT deck generation, theme switch, fullscreen presentation & real .pptx binary export
+                page.click("#generatePptDirectBtn")
+                page.wait_for_selector("#pptViewContainer:not(.is-hidden)")
+                assert page.locator(".slide-thumb-item").count() >= 3, "PPT 幻灯片缩略图未正常生成"
+                page.select_option("#pptThemeSelect", "darkgold")
+                page.click("#presentFullscreenBtn")
+                page.wait_for_selector("#fullscreenOverlay:not(.is-hidden)")
+                page.keyboard.press("Escape")
+                page.wait_for_selector("#fullscreenOverlay", state="hidden")
+
+                with page.expect_download() as dl_info:
+                    page.click("#exportPptxBtn")
+                download = dl_info.value
+                dl_pptx_path = tmp_path / "exported_deck.pptx"
+                download.save_as(str(dl_pptx_path))
+                with zipfile.ZipFile(dl_pptx_path, "r") as zf:
+                    namelist = zf.namelist()
+                    assert "ppt/presentation.xml" in namelist and "ppt/slides/slide1.xml" in namelist, f"导出的 .pptx 结构缺失: {namelist}"
+                    assert zf.testzip() is None, "导出的 .pptx ZIP CRC 校验异常"
+
                 assert not office_errors, f"三大办公应用交互异常: {office_errors}"
                 context.close()
 

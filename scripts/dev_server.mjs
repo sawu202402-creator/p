@@ -177,6 +177,59 @@ function buildLocalIntelligentAiReply(body) {
         ].join("\n");
     }
 
+    if (task === "ppt-outline") {
+        return JSON.stringify({
+            title: "阶段工作成果与下步计划汇报",
+            subtitle: "核心业务复盘 · 量化成果展示",
+            slides: [
+                {
+                    kind: "cover",
+                    tag: "EXECUTIVE PRESENTATION",
+                    title: "阶段工作总结与业务推进汇报",
+                    subtitle: (lines[0] || "核心重点工作复盘与下阶段规划").slice(0, 38),
+                    bullets: [],
+                    kpis: [],
+                    notes: "各位领导同事好，下面为大家汇报本阶段核心工作进展与下一步计划。"
+                },
+                {
+                    kind: "content",
+                    tag: "PART 01",
+                    title: "本期核心业务产出与重点突破",
+                    subtitle: "聚焦关键客户交付与流程提效",
+                    kpis: [
+                        { value: "95.6万元", label: "重点回款" },
+                        { value: "92%", label: "目标达成率" },
+                        { value: "25分钟", label: "汇总耗时" }
+                    ],
+                    bullets: (previewPoints.length ? previewPoints.slice(0, 3) : ["重点任务按节点高质量交付闭环", "核心流程标准化梳理，大幅缩短人工耗时"]).map((s) => s.replace(/^-\s*/, "").slice(0, 36)),
+                    notes: "第一部分重点汇报我们在业务交付和内部提效上的量化突破。"
+                },
+                {
+                    kind: "content",
+                    tag: "PART 02",
+                    title: "问题协同与下阶段攻坚计划",
+                    subtitle: "前置风险管控 · 冲刺100%收官目标",
+                    kpis: [],
+                    bullets: [
+                        "提前锁定重点客户合同审批节点，跨部门协同加速闭环",
+                        "启动下一阶段渠道预算编制与核心增量客户拜访",
+                        "持续跟踪关键运营指标，按周动态校准执行策略"
+                    ],
+                    notes: "针对当前流程卡点我们已拉通协同，下阶段将全力冲刺季度收官目标。"
+                },
+                {
+                    kind: "closing",
+                    tag: "THANK YOU & Q&A",
+                    title: "感谢聆听 · 敬请指导",
+                    subtitle: "P Studio 智能办公工作台",
+                    bullets: ["欢迎各位提出宝贵意见与建议"],
+                    kpis: [],
+                    notes: "以上是本次汇报的全部内容，感谢聆听！"
+                }
+            ]
+        });
+    }
+
     if (task === "report-writer") {
         return [
             "## 工作总结与阶段汇报",

@@ -3,13 +3,13 @@
     {
       "id": "doc-copilot",
       "title": "文档智能解读与提炼",
-      "description": "本地秒级解析 Word (.docx)、PPT (.pptx)、PDF、Excel 与长文记录，一键提炼高管摘要、待办责任表、合同风险点与正式公文润色，支持导出 Word。",
+      "description": "本地秒级解析 Word (.docx)、PPT (.pptx)、PDF、Excel 与长文记录，一键提炼高管摘要、待办责任表、合同风险点与正式公文润色，支持导出 Word 与 PPT (.pptx)。",
       "category": "docs",
       "categoryLabel": "文档处理",
       "icon": "文",
       "entry": "/apps/doc-copilot/index.html",
-      "version": "1.0.0",
-      "updatedAt": "2026-12-16T07:45:00+05:30",
+      "version": "1.0.1",
+      "updatedAt": "2026-12-16T08:45:00+05:30",
       "versions": []
     },
     {
@@ -26,15 +26,22 @@
     },
     {
       "id": "report-writer",
-      "title": "工作总结与周报中心",
-      "description": "本机防丢保存日常碎片工作记录，支持导入文档/表格素材一键生成周报、月度述职、项目复盘与向上简报，支持局部精修、历史存档与导出 Word。",
+      "title": "工作总结与 PPT 演示中心",
+      "description": "支持日常工作记录与导入 Word/Excel 素材，一键生成周报述职文档或 16:9 商务 PPT 演示幻灯片（4 套商务主题、自动 KPI 数据卡片、全屏放映与导出可编辑 .pptx）。",
       "category": "writing",
-      "categoryLabel": "总结汇报",
+      "categoryLabel": "总结与PPT",
       "icon": "报",
       "entry": "/apps/report-writer/index.html",
-      "version": "1.0.0",
-      "updatedAt": "2026-12-16T07:45:00+05:30",
-      "versions": []
+      "version": "1.1.0",
+      "updatedAt": "2026-12-16T08:45:00+05:30",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "label": "v1.0.0 初版文档总结",
+          "note": "升级 PPT 在线幻灯片演示与导出可编辑 .pptx 功能前快照",
+          "createdAt": "2026-12-16T08:39:13+05:30"
+        }
+      ]
     }
   ]
 }

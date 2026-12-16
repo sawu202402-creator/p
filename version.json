@@ -1,12 +1,19 @@
 {
-  "version": "1.0.0",
-  "build": 1,
-  "activeAppId": "",
-  "silent": true,
-  "announcement": "",
-  "summary": "初始化 P Studio 智能办公与 AI 协作工作台 v1.0.0：上线清爽浅色/深色双主题 PC 工作台、多格式办公文件 AI 协作舱及三大预置办公应用（文档解读提炼、表格数据透视总结、工作总结与周报中心）",
-  "updatedAt": "2026-12-16T07:45:00+05:30",
+  "version": "1.1.0",
+  "build": 2,
+  "activeAppId": "report-writer",
+  "silent": false,
+  "announcement": "「工作总结与 PPT 演示中心」v1.1.0 已上线：新增一键生成 16:9 PPT 演示幻灯片、4 套商务主题切换、全屏放映与导出可编辑 .pptx 文件。",
+  "summary": "升级工作总结与 PPT 演示中心 v1.1.0：支持将工作记录或导入文档一键转化为 16:9 商务 PPT 演示文稿，内置 4 套主题配色、自动 KPI 数据卡片、单页在线编辑、全屏放映及导出标准 PowerPoint (.pptx)",
+  "updatedAt": "2026-12-16T08:45:30+05:30",
   "history": [
+    {
+      "version": "1.1.0",
+      "build": 2,
+      "appId": "report-writer",
+      "summary": "升级工作总结与 PPT 演示中心 v1.1.0：支持将工作记录或导入文档一键转化为 16:9 商务 PPT 演示文稿，内置 4 套主题配色、自动 KPI 数据卡片、单页在线编辑、全屏放映及导出标准 PowerPoint (.pptx)",
+      "updatedAt": "2026-12-16T08:45:30+05:30"
+    },
     {
       "version": "1.0.0",
       "build": 1,

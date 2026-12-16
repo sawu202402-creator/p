@@ -1,16 +1,28 @@
 /**
- * apps/report-writer/app.js - 工作总结与周报撰写中心主逻辑
+ * apps/report-writer/app.js - 工作总结与 PPT 演示中心主逻辑 (v1.1.0)
+ *
+ * 新增能力：
+ * - 一键将碎片记录、导入的 Word/Excel 文档或已生成的周报转化为 16:9 商务 PPT 幻灯片；
+ * - 支持 4 套商务主题配色（深海蓝、极简白、政务红、暗夜金）、自动提取量化数字 KPI 卡片、单页在线编辑、口播提词；
+ * - 支持 PC 全屏演示放映（键盘左右键翻页）及纯本地零依赖导出标准可编辑 PowerPoint (.pptx) 文件。
  */
-import { parseAnyOfficeDocumentFile } from "/shared/office-parser.js?v=1.0.0";
+import { parseAnyOfficeDocumentFile } from "/shared/office-parser.js?v=1.1.0";
 import {
     initSubAppThemeSync,
     callOfficeAi,
     renderMarkdownHtml,
+    escapeHtml,
     exportAsWordDoc,
     exportAsMarkdown,
     copyTextToClipboard,
     sendToStudioCollaborator
-} from "/shared/office-ai.js?v=1.0.0";
+} from "/shared/office-ai.js?v=1.1.0";
+import {
+    PPT_THEMES,
+    markdownToSlideDeck,
+    parseAiSlideResponse,
+    exportDeckAsPptx
+} from "/shared/office-pptx.js?v=1.1.0";
 
 initSubAppThemeSync();
 
@@ -45,11 +57,21 @@ class ReportWriterApp {
     constructor() {
         this.currentDraftMd = "";
         this.isEditMode = false;
+        this.activeView = "doc"; // "doc" | "ppt"
         this.archives = this._loadArchives();
+
+        // PPT State
+        this.pptTheme = "ocean";
+        this.deck = null;
+        this.activeSlideIdx = 0;
+        this.isSlideEditing = false;
+        this.isFullscreen = false;
+        this.fsShowNotes = false;
 
         this._bindElements();
         this._restoreScratchpad();
         this._renderArchiveOptions();
+        this._initDefaultDeckPreview();
         this._bindEvents();
     }
 
@@ -62,15 +84,23 @@ class ReportWriterApp {
         this.autoSaveTag = document.getElementById("autoSaveTag");
         this.clearNotesBtn = document.getElementById("clearNotesBtn");
         this.generateBtn = document.getElementById("generateReportBtn");
+        this.generatePptDirectBtn = document.getElementById("generatePptDirectBtn");
 
         this.sampleBtn = document.getElementById("sampleReportBtn");
         this.importFileBtn = document.getElementById("importFileBtn");
         this.fileInput = document.getElementById("materialFileInput");
         this.escalateBtn = document.getElementById("escalateReportBtn");
 
+        this.viewTabDoc = document.getElementById("viewTabDoc");
+        this.viewTabPpt = document.getElementById("viewTabPpt");
+        this.slideCountBadge = document.getElementById("slideCountBadge");
+        this.docViewContainer = document.getElementById("docViewContainer");
+        this.pptViewContainer = document.getElementById("pptViewContainer");
+
         this.refineShortenBtn = document.getElementById("refineShortenBtn");
         this.refineQuantBtn = document.getElementById("refineQuantBtn");
         this.refinePlanBtn = document.getElementById("refinePlanBtn");
+        this.convertDocToPptBtn = document.getElementById("convertDocToPptBtn");
         this.toggleEditBtn = document.getElementById("toggleEditBtn");
 
         this.notice = document.getElementById("reportNotice");
@@ -83,6 +113,66 @@ class ReportWriterApp {
         this.copyBtn = document.getElementById("copyReportBtn");
         this.exportWordBtn = document.getElementById("exportReportWordBtn");
         this.exportMdBtn = document.getElementById("exportReportMdBtn");
+
+        // PPT Studio Elements
+        this.pptThemeSelect = document.getElementById("pptThemeSelect");
+        this.aiRebuildPptBtn = document.getElementById("aiRebuildPptBtn");
+        this.editSlideBtn = document.getElementById("editSlideBtn");
+        this.addSlideBtn = document.getElementById("addSlideBtn");
+        this.presentFullscreenBtn = document.getElementById("presentFullscreenBtn");
+        this.exportPptxBtn = document.getElementById("exportPptxBtn");
+
+        this.slideThumbRail = document.getElementById("slideThumbRail");
+        this.slideCanvas = document.getElementById("slideCanvas");
+        this.prevSlideBtn = document.getElementById("prevSlideBtn");
+        this.nextSlideBtn = document.getElementById("nextSlideBtn");
+        this.slidePageIndicator = document.getElementById("slidePageIndicator");
+        this.speakerNotesText = document.getElementById("speakerNotesText");
+
+        // Single Slide Editor
+        this.slideEditorBox = document.getElementById("slideEditorBox");
+        this.editSlideTitle = document.getElementById("editSlideTitle");
+        this.editSlideSubtitle = document.getElementById("editSlideSubtitle");
+        this.editSlideKpis = document.getElementById("editSlideKpis");
+        this.editSlideBullets = document.getElementById("editSlideBullets");
+        this.editSlideNotes = document.getElementById("editSlideNotes");
+        this.deleteSlideBtn = document.getElementById("deleteSlideBtn");
+        this.closeSlideEditorBtn = document.getElementById("closeSlideEditorBtn");
+
+        // Fullscreen Player
+        this.fsOverlay = document.getElementById("fullscreenOverlay");
+        this.fsSlideCanvas = document.getElementById("fsSlideCanvas");
+        this.fsNotesPanel = document.getElementById("fsNotesPanel");
+        this.fsPrevBtn = document.getElementById("fsPrevBtn");
+        this.fsNextBtn = document.getElementById("fsNextBtn");
+        this.fsPageLabel = document.getElementById("fsPageLabel");
+        this.fsToggleNotesBtn = document.getElementById("fsToggleNotesBtn");
+        this.fsExitBtn = document.getElementById("fsExitBtn");
+    }
+
+    _initDefaultDeckPreview() {
+        const notes = (this.rawNotesInput.value || "").trim();
+        if (notes) {
+            this.deck = markdownToSlideDeck(notes, this._getMeta());
+        } else {
+            this.deck = markdownToSlideDeck(SAMPLE_NOTES.notes, {
+                title: "阶段工作总结与成果汇报",
+                dept: SAMPLE_NOTES.dept,
+                period: SAMPLE_NOTES.period
+            });
+        }
+        this._renderPptStudio();
+    }
+
+    _getMeta() {
+        const dept = (this.authorDeptInput.value || "").trim();
+        const period = (this.periodInput.value || "").trim();
+        const tplName = this.tplSelect.options[this.tplSelect.selectedIndex]?.text.split("（")[0] || "工作汇报";
+        return {
+            title: [dept, tplName].filter(Boolean).join(" · ") || "工作总结与阶段汇报",
+            dept,
+            period
+        };
     }
 
     _bindEvents() {
@@ -96,12 +186,38 @@ class ReportWriterApp {
             this._persistScratchpad();
         });
 
+        this.viewTabDoc.addEventListener("click", () => this.switchView("doc"));
+        this.viewTabPpt.addEventListener("click", () => {
+            if (this.currentDraftMd) {
+                this.deck = markdownToSlideDeck(this.currentDraftMd, this._getMeta());
+                this.activeSlideIdx = 0;
+                this._renderPptStudio();
+            } else if ((this.rawNotesInput.value || "").trim()) {
+                this.deck = markdownToSlideDeck(this.rawNotesInput.value, this._getMeta());
+                this.activeSlideIdx = 0;
+                this._renderPptStudio();
+            }
+            this.switchView("ppt");
+        });
+
+        this.convertDocToPptBtn.addEventListener("click", () => {
+            if (!this.currentDraftMd) return;
+            this.deck = markdownToSlideDeck(this.currentDraftMd, this._getMeta());
+            this.activeSlideIdx = 0;
+            this._renderPptStudio();
+            this.switchView("ppt");
+        });
+
         this.sampleBtn.addEventListener("click", () => {
             this.authorDeptInput.value = SAMPLE_NOTES.dept;
             this.periodInput.value = SAMPLE_NOTES.period;
             this.rawNotesInput.value = SAMPLE_NOTES.notes;
             this._persistScratchpad();
-            this.generateReport();
+            if (this.activeView === "ppt") {
+                this.generatePptWithAi();
+            } else {
+                this.generateReport();
+            }
         });
 
         this.importFileBtn.addEventListener("click", () => this.fileInput.click());
@@ -109,23 +225,41 @@ class ReportWriterApp {
             const file = this.fileInput.files?.[0];
             if (!file) return;
             this.fileInput.value = "";
-            this._showNotice(`正在从《${file.name}》提取工作素材...`);
+            this._showNotice(`正在从《${file.name}》提取内容素材...`);
             try {
                 const profile = await parseAnyOfficeDocumentFile(file);
                 const cur = (this.rawNotesInput.value || "").trim();
-                const snippet = profile.text.slice(0, 6000);
+                const snippet = profile.text.slice(0, 8000);
                 this.rawNotesInput.value = cur
-                    ? `${cur}\n\n【导入附件素材：${file.name}】\n${snippet}`
-                    : `【导入附件素材：${file.name}】\n${snippet}`;
+                    ? `${cur}\n\n【导入文档：${file.name}】\n${snippet}`
+                    : snippet;
                 this._persistScratchpad();
-                this._showNotice(`✅ 已将《${file.name}》内容导入左侧素材框，点击下方按钮即可合成总结。`);
+                this.deck = markdownToSlideDeck(profile.text, {
+                    ...this._getMeta(),
+                    title: file.name.replace(/\.[^.]+$/, "")
+                });
+                this.activeSlideIdx = 0;
+                this._renderPptStudio();
+                this._showNotice(`✅ 已导入《${file.name}》，可直接点击左下方「一键生成 PPT 演示」或「生成文档版总结」。`);
             } catch (err) {
                 this._showNotice(`导入失败：${err.message || err}`, true);
             }
         });
 
-        this.generateBtn.addEventListener("click", () => this.generateReport());
+        this.generateBtn.addEventListener("click", () => {
+            this.switchView("doc");
+            this.generateReport();
+        });
 
+        this.generatePptDirectBtn.addEventListener("click", () => {
+            this.generatePptWithAi();
+        });
+
+        this.aiRebuildPptBtn.addEventListener("click", () => {
+            this.generatePptWithAi();
+        });
+
+        // Document Refinements
         this.refineShortenBtn.addEventListener("click", () => {
             this.refineDraft("请在保留核心结论与关键量化数字的前提下，将以下汇报正文进一步精简浓缩约 30%，使表达更加干练紧凑：");
         });
@@ -195,8 +329,7 @@ class ReportWriterApp {
 
         this.exportWordBtn.addEventListener("click", () => {
             if (!this.currentDraftMd) return;
-            const title = this._buildDocTitle();
-            exportAsWordDoc(title, this.currentDraftMd);
+            exportAsWordDoc(this._buildDocTitle(), this.currentDraftMd);
         });
 
         this.exportMdBtn.addEventListener("click", () => {
@@ -204,18 +337,317 @@ class ReportWriterApp {
             exportAsMarkdown(this._buildDocTitle(), this.currentDraftMd);
         });
 
+        // PPT Studio Controls
+        this.pptThemeSelect.addEventListener("change", () => {
+            this.pptTheme = this.pptThemeSelect.value;
+            this._renderPptStudio();
+        });
+
+        this.prevSlideBtn.addEventListener("click", () => this.goSlide(this.activeSlideIdx - 1));
+        this.nextSlideBtn.addEventListener("click", () => this.goSlide(this.activeSlideIdx + 1));
+
+        this.editSlideBtn.addEventListener("click", () => {
+            this.isSlideEditing = !this.isSlideEditing;
+            this._syncSlideEditorForm();
+        });
+
+        this.closeSlideEditorBtn.addEventListener("click", () => {
+            this.isSlideEditing = false;
+            this.slideEditorBox.classList.add("is-hidden");
+        });
+
+        const applyLiveSlideEdits = () => {
+            const slide = this.deck?.slides?.[this.activeSlideIdx];
+            if (!slide) return;
+            slide.title = this.editSlideTitle.value;
+            slide.subtitle = this.editSlideSubtitle.value;
+            slide.kpis = (this.editSlideKpis.value || "")
+                .split("\n")
+                .map((l) => l.trim())
+                .filter(Boolean)
+                .slice(0, 3)
+                .map((line) => {
+                    const [val, lbl] = line.split("|");
+                    return { value: (val || "").trim(), label: (lbl || "核心指标").trim() };
+                })
+                .filter((k) => k.value);
+            slide.bullets = (this.editSlideBullets.value || "")
+                .split("\n")
+                .map((l) => l.trim())
+                .filter(Boolean);
+            slide.notes = this.editSlideNotes.value;
+            this._renderPptStudio({ keepEditorOpen: true });
+        };
+
+        this.editSlideTitle.addEventListener("input", applyLiveSlideEdits);
+        this.editSlideSubtitle.addEventListener("input", applyLiveSlideEdits);
+        this.editSlideKpis.addEventListener("input", applyLiveSlideEdits);
+        this.editSlideBullets.addEventListener("input", applyLiveSlideEdits);
+        this.editSlideNotes.addEventListener("input", applyLiveSlideEdits);
+
+        this.addSlideBtn.addEventListener("click", () => {
+            if (!this.deck) return;
+            const insertAt = Math.min(this.deck.slides.length, this.activeSlideIdx + 1);
+            this.deck.slides.splice(insertAt, 0, {
+                id: `sl_custom_${Date.now()}`,
+                kind: "content",
+                tag: `PART ${String(insertAt).padStart(2, "0")}`,
+                title: "新增汇报页面标题",
+                subtitle: this._getMeta().dept || "重点事项说明",
+                kpis: [],
+                bullets: ["在此填写第一条汇报要点", "在此填写第二条汇报要点"],
+                notes: "本页补充演讲口播说明。"
+            });
+            this.activeSlideIdx = insertAt;
+            this.isSlideEditing = true;
+            this._renderPptStudio({ keepEditorOpen: true });
+            this._syncSlideEditorForm();
+        });
+
+        this.deleteSlideBtn.addEventListener("click", () => {
+            if (!this.deck || this.deck.slides.length <= 1) return;
+            this.deck.slides.splice(this.activeSlideIdx, 1);
+            this.activeSlideIdx = Math.max(0, Math.min(this.activeSlideIdx, this.deck.slides.length - 1));
+            this.isSlideEditing = false;
+            this._renderPptStudio();
+        });
+
+        this.exportPptxBtn.addEventListener("click", () => {
+            if (!this.deck) return;
+            exportDeckAsPptx(this.deck, this.pptTheme, this._buildDocTitle());
+            this._showNotice(`✅ 已导出 PowerPoint 文件《${this._buildDocTitle()}.pptx》，可直接用 Office / WPS 打开编辑与放映。`);
+        });
+
+        // Fullscreen Presentation Events
+        this.presentFullscreenBtn.addEventListener("click", () => this.enterFullscreenPresentation());
+        this.fsPrevBtn.addEventListener("click", () => this.goSlide(this.activeSlideIdx - 1));
+        this.fsNextBtn.addEventListener("click", () => this.goSlide(this.activeSlideIdx + 1));
+        this.fsToggleNotesBtn.addEventListener("click", () => {
+            this.fsShowNotes = !this.fsShowNotes;
+            this.fsNotesPanel.classList.toggle("is-hidden", !this.fsShowNotes);
+            this.fsToggleNotesBtn.textContent = this.fsShowNotes ? "隐藏提词" : "显示提词";
+        });
+        this.fsExitBtn.addEventListener("click", () => this.exitFullscreenPresentation());
+
+        document.addEventListener("keydown", (ev) => {
+            if (this.isFullscreen) {
+                if (ev.key === "ArrowRight" || ev.key === " " || ev.key === "PageDown") {
+                    ev.preventDefault();
+                    this.goSlide(this.activeSlideIdx + 1);
+                } else if (ev.key === "ArrowLeft" || ev.key === "PageUp") {
+                    ev.preventDefault();
+                    this.goSlide(this.activeSlideIdx - 1);
+                } else if (ev.key === "Escape") {
+                    ev.preventDefault();
+                    this.exitFullscreenPresentation();
+                }
+            }
+        });
+
         this.escalateBtn.addEventListener("click", () => {
             sendToStudioCollaborator({
                 appId: "report-writer",
-                promptText: "你好，我想在「工作总结与周报中心」里定制我们团队/公司固定格式的工作汇报模板（我可以上传一份以前的 Word/Excel 周报样表给你参考）："
+                promptText: "你好，我想在「工作总结与 PPT 演示中心」里进一步定制专属的 PPT 版式或上传公司母版参考文件："
             });
         });
+    }
+
+    switchView(view) {
+        this.activeView = view === "ppt" ? "ppt" : "doc";
+        this.viewTabDoc.classList.toggle("is-active", this.activeView === "doc");
+        this.viewTabPpt.classList.toggle("is-active", this.activeView === "ppt");
+        this.docViewContainer.classList.toggle("is-hidden", this.activeView !== "doc");
+        this.pptViewContainer.classList.toggle("is-hidden", this.activeView !== "ppt");
+    }
+
+    async generatePptWithAi() {
+        let sourceText = (this.rawNotesInput.value || "").trim() || this.currentDraftMd;
+        if (!sourceText) {
+            this.authorDeptInput.value = SAMPLE_NOTES.dept;
+            this.periodInput.value = SAMPLE_NOTES.period;
+            this.rawNotesInput.value = SAMPLE_NOTES.notes;
+            this._persistScratchpad();
+            sourceText = SAMPLE_NOTES.notes;
+        }
+
+        const meta = this._getMeta();
+        // Immediate local 0ms preview first so the user sees instant slides while AI polishes!
+        this.deck = markdownToSlideDeck(this.currentDraftMd || sourceText, meta);
+        this.activeSlideIdx = 0;
+        this.switchView("ppt");
+        this._renderPptStudio();
+
+        this.generatePptDirectBtn.disabled = true;
+        this.aiRebuildPptBtn.disabled = true;
+        this._showNotice("正在使用 AI 提炼演讲级 PPT 标题、核心数字卡片与口播提词...");
+
+        try {
+            const tonePrompt = TONE_SPECS[this.toneSelect.value] || TONE_SPECS.concise;
+            const res = await callOfficeAi({
+                task: "ppt-outline",
+                prompt: `请将以下工作内容提炼为 5～8 页逻辑严密的 16:9 述职汇报 PPT JSON 结构（含封面页 cover、各章节内容页 content、结束页 closing）。风格要求：${tonePrompt}。标题：${meta.title}，副标题/周期：${[meta.dept, meta.period].filter(Boolean).join(" | ") || "工作汇报"}。`,
+                context: sourceText.slice(0, 32_000),
+                maxTokens: 2000,
+                temperature: 0.3
+            });
+            this.deck = parseAiSlideResponse(res.text, meta);
+            this.activeSlideIdx = 0;
+            this._renderPptStudio();
+            this._showNotice(`✅ 已生成 ${this.deck.slides.length} 页 16:9 汇报 PPT，支持右侧全屏放映或导出 PowerPoint (.pptx)。`);
+        } catch (err) {
+            // Keep our instant local structured slide deck if offline/cancelled
+            this._showNotice(`已按本地结构生成 ${this.deck.slides.length} 页 PPT 幻灯片（云端精炼提示：${err.message || err}）`);
+        } finally {
+            this.generatePptDirectBtn.disabled = false;
+            this.aiRebuildPptBtn.disabled = false;
+        }
+    }
+
+    goSlide(nextIdx) {
+        const slides = this.deck?.slides || [];
+        if (!slides.length) return;
+        this.activeSlideIdx = Math.max(0, Math.min(slides.length - 1, nextIdx));
+        this._renderPptStudio({ keepEditorOpen: this.isSlideEditing });
+        if (this.isSlideEditing) this._syncSlideEditorForm();
+        if (this.isFullscreen) this._renderFullscreenSlide();
+    }
+
+    _syncSlideEditorForm() {
+        if (!this.isSlideEditing || !this.deck?.slides?.[this.activeSlideIdx]) {
+            this.slideEditorBox.classList.add("is-hidden");
+            return;
+        }
+        const sl = this.deck.slides[this.activeSlideIdx];
+        this.editSlideTitle.value = sl.title || "";
+        this.editSlideSubtitle.value = sl.subtitle || "";
+        this.editSlideKpis.value = (sl.kpis || []).map((k) => `${k.value}|${k.label}`).join("\n");
+        this.editSlideBullets.value = (sl.bullets || []).join("\n");
+        this.editSlideNotes.value = sl.notes || "";
+        this.slideEditorBox.classList.remove("is-hidden");
+    }
+
+    _buildSlideInnerDomHtml(slide, idx, total, theme) {
+        const isCoverOrEnd = slide.kind === "cover" || slide.kind === "closing";
+        if (isCoverOrEnd) {
+            return `
+                <div class="slide-cover-wrap" style="border-left-color:#${theme.coverAccent};color:#${theme.coverText};">
+                    <div class="slide-eyebrow" style="color:#${theme.coverAccent};">${escapeHtml(slide.tag || "EXECUTIVE PRESENTATION")}</div>
+                    <h2 class="slide-cover-title" style="color:#${theme.coverText};">${escapeHtml(slide.title)}</h2>
+                    <div class="slide-cover-sub" style="color:#${theme.coverSub};">${escapeHtml(slide.subtitle || "")}</div>
+                </div>
+            `;
+        }
+
+        const kpis = Array.isArray(slide.kpis) ? slide.kpis.slice(0, 3) : [];
+        const kpiHtml = kpis.length > 0
+            ? `<div class="slide-kpi-row">
+                ${kpis.map((k) => `
+                    <div class="slide-kpi-card" style="background:#${theme.kpiBg};border-color:#${theme.border};">
+                        <span class="slide-kpi-val" style="color:#${theme.primary};">${escapeHtml(k.value)}</span>
+                        <span class="slide-kpi-lbl" style="color:#${theme.textSub};">${escapeHtml(k.label)}</span>
+                    </div>
+                `).join("")}
+               </div>`
+            : "";
+
+        const bullets = Array.isArray(slide.bullets) && slide.bullets.length > 0
+            ? slide.bullets
+            : [slide.subtitle || "核心事项按计划推进。"];
+
+        const bulletsHtml = bullets.map((b) => `
+            <div class="slide-bullet-item" style="color:#${theme.text};">
+                <span class="slide-bullet-dot" style="background:#${theme.accent};"></span>
+                <span>${escapeHtml(b)}</span>
+            </div>
+        `).join("");
+
+        return `
+            <div class="slide-top-strip" style="background:#${theme.primary};"></div>
+            <div class="slide-content-head">
+                <div class="slide-eyebrow" style="color:#${theme.accent};">${escapeHtml(slide.tag || `PART 0${idx}`)}</div>
+                <h2 class="slide-content-title" style="color:#${theme.text};">${escapeHtml(slide.title)}</h2>
+            </div>
+            ${kpiHtml}
+            <div class="slide-bullets-card" style="background:#${theme.cardBg};border-color:#${theme.border};">
+                ${bulletsHtml}
+            </div>
+            <div class="slide-footer-row" style="color:#${theme.muted};">
+                <span>${escapeHtml(slide.subtitle || "P Studio 智能办公工作台")}</span>
+                <span>${idx + 1} / ${total}</span>
+            </div>
+        `;
+    }
+
+    _renderPptStudio({ keepEditorOpen = false } = {}) {
+        const slides = this.deck?.slides || [];
+        if (!slides.length) return;
+        const theme = PPT_THEMES[this.pptTheme] || PPT_THEMES.ocean;
+        this.slideCountBadge.textContent = `${slides.length} 页`;
+
+        this.slideThumbRail.innerHTML = "";
+        slides.forEach((sl, idx) => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "slide-thumb-item" + (idx === this.activeSlideIdx ? " is-active" : "");
+            btn.innerHTML = `
+                <span class="thumb-idx">${String(idx + 1).padStart(2, "0")} · ${escapeHtml(sl.kind === "cover" ? "封面" : (sl.kind === "closing" ? "结语" : (sl.kind === "agenda" ? "目录" : "正文")))}</span>
+                <span class="thumb-title">${escapeHtml(sl.title)}</span>
+            `;
+            btn.addEventListener("click", () => this.goSlide(idx));
+            this.slideThumbRail.appendChild(btn);
+        });
+
+        const cur = slides[this.activeSlideIdx] || slides[0];
+        const isCoverOrEnd = cur.kind === "cover" || cur.kind === "closing";
+        this.slideCanvas.style.background = `#${isCoverOrEnd ? theme.coverBg : theme.slideBg}`;
+        this.slideCanvas.innerHTML = this._buildSlideInnerDomHtml(cur, this.activeSlideIdx, slides.length, theme);
+
+        this.slidePageIndicator.textContent = `${this.activeSlideIdx + 1} / ${slides.length}`;
+        this.prevSlideBtn.disabled = this.activeSlideIdx <= 0;
+        this.nextSlideBtn.disabled = this.activeSlideIdx >= slides.length - 1;
+        this.speakerNotesText.textContent = cur.notes || "本页暂无口播备注，可点击上方「编辑本页」添加提词。";
+
+        if (!keepEditorOpen) {
+            this.slideEditorBox.classList.add("is-hidden");
+            this.isSlideEditing = false;
+        }
+    }
+
+    enterFullscreenPresentation() {
+        if (!this.deck?.slides?.length) return;
+        this.isFullscreen = true;
+        this.fsOverlay.classList.remove("is-hidden");
+        this._renderFullscreenSlide();
+        if (this.fsOverlay.requestFullscreen) {
+            this.fsOverlay.requestFullscreen().catch(() => {});
+        }
+    }
+
+    exitFullscreenPresentation() {
+        this.isFullscreen = false;
+        this.fsOverlay.classList.add("is-hidden");
+        if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+        }
+    }
+
+    _renderFullscreenSlide() {
+        const slides = this.deck?.slides || [];
+        if (!slides.length) return;
+        const theme = PPT_THEMES[this.pptTheme] || PPT_THEMES.ocean;
+        const cur = slides[this.activeSlideIdx] || slides[0];
+        const isCoverOrEnd = cur.kind === "cover" || cur.kind === "closing";
+
+        this.fsSlideCanvas.style.background = `#${isCoverOrEnd ? theme.coverBg : theme.slideBg}`;
+        this.fsSlideCanvas.innerHTML = this._buildSlideInnerDomHtml(cur, this.activeSlideIdx, slides.length, theme);
+        this.fsPageLabel.textContent = `${this.activeSlideIdx + 1} / ${slides.length}`;
+        this.fsNotesPanel.textContent = `【口播提词】${cur.notes || "暂无备注"}`;
     }
 
     _buildDocTitle() {
         const dept = (this.authorDeptInput.value || "").trim();
         const period = (this.periodInput.value || "").trim();
-        const tplName = this.tplSelect.options[this.tplSelect.selectedIndex]?.text.split("（")[0] || "工作总结";
+        const tplName = this.tplSelect.options[this.tplSelect.selectedIndex]?.text.split("（")[0] || "工作汇报";
         return [dept, period, tplName].filter(Boolean).join(" - ") || "工作总结汇报";
     }
 
@@ -274,7 +706,7 @@ class ReportWriterApp {
     async generateReport() {
         const notes = (this.rawNotesInput.value || "").trim();
         if (!notes) {
-            this._showNotice("请先在左侧输入几条工作记录、导入文件素材，或点击右上角「载入碎片记录示例」。", true);
+            this._showNotice("请先在左侧输入几条工作记录、导入文件素材，或点击右上角「载入汇报示例」。", true);
             this.rawNotesInput.focus();
             return;
         }
@@ -352,11 +784,17 @@ class ReportWriterApp {
         this.refineShortenBtn.disabled = false;
         this.refineQuantBtn.disabled = false;
         this.refinePlanBtn.disabled = false;
+        this.convertDocToPptBtn.disabled = false;
         this.toggleEditBtn.disabled = false;
         this.saveArchiveBtn.disabled = false;
         this.copyBtn.disabled = false;
         this.exportWordBtn.disabled = false;
         this.exportMdBtn.disabled = false;
+
+        // Also sync PPT deck automatically
+        this.deck = markdownToSlideDeck(mdText, this._getMeta());
+        this.activeSlideIdx = 0;
+        this._renderPptStudio();
     }
 
     _showNotice(msg, isError = false) {

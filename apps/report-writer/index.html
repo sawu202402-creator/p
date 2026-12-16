@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>工作总结与周报撰写中心 · P Studio</title>
-    <link rel="stylesheet" href="/shared/office-theme.css?v=1.0.0" />
-    <link rel="stylesheet" href="./styles.css?v=1.0.0" />
+    <title>工作总结与 PPT 汇报中心 · P Studio</title>
+    <link rel="stylesheet" href="/shared/office-theme.css?v=1.1.0" />
+    <link rel="stylesheet" href="./styles.css?v=1.1.0" />
 </head>
 <body>
     <div class="report-app">
@@ -13,12 +13,12 @@
             <div class="topbar-title-area">
                 <div class="app-badge">报</div>
                 <div>
-                    <h1>工作总结与周报撰写中心</h1>
-                    <p>平时随手记录碎片工作事项（本机自动防丢保存），支持导入 Word / Excel 素材一键生成周报、月度述职与项目复盘</p>
+                    <h1>工作总结与 PPT 演示中心</h1>
+                    <p>支持碎片工作记录与 Word / Excel 素材导入，一键生成周报述职文档或 16:9 商务 PPT 幻灯片（支持在线全屏放映与导出可编辑 .pptx）</p>
                 </div>
             </div>
             <div class="topbar-actions">
-                <button id="sampleReportBtn" class="o-btn o-btn-sm" type="button">载入碎片记录示例</button>
+                <button id="sampleReportBtn" class="o-btn o-btn-sm" type="button">载入汇报示例</button>
                 <button id="importFileBtn" class="o-btn o-btn-sm" type="button">从文档/表格导入素材</button>
                 <input id="materialFileInput" type="file" class="is-hidden" accept=".docx,.xlsx,.csv,.tsv,.pptx,.pdf,.md,.txt" />
                 <button id="escalateReportBtn" class="o-btn o-btn-soft o-btn-sm" type="button">
@@ -42,79 +42,190 @@
                         </select>
                     </label>
                     <label class="cfg-field">
-                        <span>行文风格</span>
+                        <span>行文与演示风格</span>
                         <select id="toneSelect">
                             <option value="concise">干练高管风（结论先行、条理紧凑）</option>
                             <option value="quant">数据业绩风（突出达成率与量化指标）</option>
-                            <option value="formal">稳重公文风（严谨规范、适合正式汇报）</option>
+                            <option value="formal">稳重公文风（严谨规范、适合正式述职）</option>
                         </select>
                     </label>
                 </div>
 
                 <div class="meta-inputs">
                     <input id="authorDeptInput" class="meta-input" type="text" placeholder="可选：汇报部门 / 岗位（例如：市场运营组 / 项目负责人）" />
-                    <input id="periodInput" class="meta-input" type="text" placeholder="可选：汇报周期（例如：2026年第50周 / 12月月度总结）" />
+                    <input id="periodInput" class="meta-input" type="text" placeholder="可选：汇报周期（例如：2026年第50周 / 年度述职汇报）" />
                 </div>
 
                 <div class="notes-head">
-                    <span>碎片工作记录与数据素材 <small id="autoSaveTag">（本机实时自动保存）</small></span>
+                    <span>工作事项记录与文档素材 <small id="autoSaveTag">（本机实时自动保存）</small></span>
                     <button id="clearNotesBtn" class="o-btn o-btn-sm" type="button">清空记录</button>
                 </div>
 
                 <textarea
                     id="rawNotesInput"
                     class="notes-textarea"
-                    placeholder="无需考虑排版，像平时记备忘一样随手输入即可，例如：&#10;1. 跟进华东3家重点客户合同盖章，回款 68 万&#10;2. 完成了双十二活动复盘表，ROI 从 2.1 提升到 2.8&#10;3. 协调研发修复了账单导出慢的问题&#10;4. 下周准备做 Q1 渠道预算方案..."
+                    placeholder="直接输入工作要点或从右上角导入 Word / Excel 文档，例如：&#10;1. 跟进华东3家重点客户合同盖章，回款 95.6 万元，目标达成率 92%&#10;2. 统一5个大区销售台账口径，手工汇总耗时压缩至 25 分钟&#10;3. 协同研发解决账单导出超时问题&#10;4. 下阶段启动 Q1 渠道预算方案..."
                 ></textarea>
 
-                <div class="compose-footer">
-                    <button id="generateReportBtn" class="o-btn o-btn-primary" type="button" style="width:100%;padding:10px 16px;font-size:14px;">
-                        一键生成结构化工作总结
+                <div class="compose-dual-cta">
+                    <button id="generateReportBtn" class="o-btn" type="button">
+                        生成文档版总结
+                    </button>
+                    <button id="generatePptDirectBtn" class="o-btn o-btn-primary" type="button">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                        <span>一键生成 PPT 演示</span>
                     </button>
                 </div>
             </section>
 
-            <!-- Right Column: Rich Preview / Direct Editor & Archive -->
-            <section class="pane preview-pane" aria-label="总结成稿编辑与归档">
-                <div class="preview-toolbar">
-                    <div class="refine-group">
-                        <button id="refineShortenBtn" class="o-btn o-btn-sm" type="button" disabled>精简浓缩 30%</button>
-                        <button id="refineQuantBtn" class="o-btn o-btn-sm" type="button" disabled>强化量化表达</button>
-                        <button id="refinePlanBtn" class="o-btn o-btn-sm" type="button" disabled>细化下阶段计划</button>
-                    </div>
-                    <div class="mode-toggle-group">
-                        <button id="toggleEditBtn" class="o-btn o-btn-sm" type="button" disabled>编辑正文</button>
+            <!-- Right Column: Document View & 16:9 PPT Presentation View -->
+            <section class="pane preview-pane" aria-label="文档与 PPT 演示工作区">
+                <div class="view-mode-header">
+                    <div class="view-mode-tabs" role="tablist">
+                        <button id="viewTabDoc" class="view-tab is-active" type="button">文档总结视图</button>
+                        <button id="viewTabPpt" class="view-tab" type="button">
+                            <span>PPT 幻灯片演示</span>
+                            <span id="slideCountBadge" class="tab-pill">16:9</span>
+                        </button>
                     </div>
                 </div>
 
                 <div id="reportNotice" class="status-notice is-hidden"></div>
 
-                <div class="draft-stage">
-                    <div id="draftEmpty" class="draft-empty">
-                        <strong>在左侧输入几条流水账记录，点击「一键生成结构化工作总结」</strong>
-                        <p>生成后支持一键精简、强化数据表达，也可以点击「编辑正文」直接手动微调字句，并保存到本机周报历史库。</p>
+                <!--Sub-View A: Document Summary View -->
+                <div id="docViewContainer" class="subview-container">
+                    <div class="preview-toolbar">
+                        <div class="refine-group">
+                            <button id="refineShortenBtn" class="o-btn o-btn-sm" type="button" disabled>精简浓缩 30%</button>
+                            <button id="refineQuantBtn" class="o-btn o-btn-sm" type="button" disabled>强化量化表达</button>
+                            <button id="refinePlanBtn" class="o-btn o-btn-sm" type="button" disabled>细化下阶段计划</button>
+                        </div>
+                        <div class="mode-toggle-group">
+                            <button id="convertDocToPptBtn" class="o-btn o-btn-soft o-btn-sm" type="button" disabled>转为 PPT 演示 →</button>
+                            <button id="toggleEditBtn" class="o-btn o-btn-sm" type="button" disabled>编辑正文</button>
+                        </div>
                     </div>
-                    <article id="draftProse" class="md-prose is-hidden"></article>
-                    <textarea id="draftEditor" class="draft-editor is-hidden" aria-label="编辑总结正文"></textarea>
+
+                    <div class="draft-stage">
+                        <div id="draftEmpty" class="draft-empty">
+                            <strong>在左侧输入要点或导入文档，可一键生成「文档总结」或「16:9 PPT 演示」</strong>
+                            <p>支持 4 套商务 PPT 配色切换、自动提炼核心数字 KPI 卡片、浏览器全屏汇报放映，以及一键导出标准可编辑 PowerPoint (.pptx) 文件。</p>
+                        </div>
+                        <article id="draftProse" class="md-prose is-hidden"></article>
+                        <textarea id="draftEditor" class="draft-editor is-hidden" aria-label="编辑总结正文"></textarea>
+                    </div>
+
+                    <div class="archive-export-bar">
+                        <div class="archive-left">
+                            <button id="saveArchiveBtn" class="o-btn o-btn-sm" type="button" disabled>存入历史记录</button>
+                            <select id="archiveSelect" class="archive-select" aria-label="读取历史已存总结">
+                                <option value="">历史已存总结 (0)</option>
+                            </select>
+                        </div>
+                        <div class="export-right">
+                            <button id="copyReportBtn" class="o-btn o-btn-primary o-btn-sm" type="button" disabled>复制全文</button>
+                            <button id="exportReportWordBtn" class="o-btn o-btn-sm" type="button" disabled>导出 Word (.doc)</button>
+                            <button id="exportReportMdBtn" class="o-btn o-btn-sm" type="button" disabled>导出 .md</button>
+                        </div>
+                    </div>
                 </div>
 
-                <div class="archive-export-bar">
-                    <div class="archive-left">
-                        <button id="saveArchiveBtn" class="o-btn o-btn-sm" type="button" disabled>存入历史记录</button>
-                        <select id="archiveSelect" class="archive-select" aria-label="读取历史已存总结">
-                            <option value="">历史已存总结 (0)</option>
-                        </select>
+                <!-- Sub-View B: 16:9 PPT Slide Deck Studio & Player -->
+                <div id="pptViewContainer" class="subview-container is-hidden">
+                    <div class="ppt-toolbar">
+                        <div class="ppt-tools-left">
+                            <select id="pptThemeSelect" class="ppt-theme-select" aria-label="选择 PPT 主题配色">
+                                <option value="ocean">主题：深海蓝商务风</option>
+                                <option value="minimal">主题：极简科技白</option>
+                                <option value="crimson">主题：稳重政务红</option>
+                                <option value="darkgold">主题：高管暗夜金</option>
+                            </select>
+                            <button id="aiRebuildPptBtn" class="o-btn o-btn-sm" type="button" title="用 AI 将左侧素材精炼重构为演讲级幻灯片与口播词">AI 精炼幻灯片</button>
+                            <button id="editSlideBtn" class="o-btn o-btn-sm" type="button">编辑本页</button>
+                            <button id="addSlideBtn" class="o-btn o-btn-sm" type="button">+ 新增页</button>
+                        </div>
+                        <div class="ppt-tools-right">
+                            <button id="presentFullscreenBtn" class="o-btn o-btn-soft o-btn-sm" type="button" title="进入全屏演示放映模式（键盘左右键翻页）">
+                                全屏放映演示
+                            </button>
+                            <button id="exportPptxBtn" class="o-btn o-btn-primary o-btn-sm" type="button">
+                                导出 PowerPoint (.pptx)
+                            </button>
+                        </div>
                     </div>
-                    <div class="export-right">
-                        <button id="copyReportBtn" class="o-btn o-btn-primary o-btn-sm" type="button" disabled>一键复制全文</button>
-                        <button id="exportReportWordBtn" class="o-btn o-btn-sm" type="button" disabled>导出 Word (.doc)</button>
-                        <button id="exportReportMdBtn" class="o-btn o-btn-sm" type="button" disabled>导出 .md</button>
+
+                    <div class="ppt-stage-layout">
+                        <aside id="slideThumbRail" class="slide-thumb-rail" aria-label="幻灯片缩略图导航"></aside>
+
+                        <div class="slide-main-column">
+                            <div class="slide-canvas-outer">
+                                <div id="slideCanvas" class="slide-canvas" data-slide-kind="cover"></div>
+                                <div class="slide-nav-bar">
+                                    <button id="prevSlideBtn" class="o-btn o-btn-sm" type="button">← 上一页</button>
+                                    <span id="slidePageIndicator" class="slide-page-indicator">1 / 1</span>
+                                    <button id="nextSlideBtn" class="o-btn o-btn-sm" type="button">下一页 →</button>
+                                </div>
+                            </div>
+
+                            <!-- Inline Single-Slide Editor -->
+                            <div id="slideEditorBox" class="slide-editor-box is-hidden">
+                                <div class="slide-editor-head">
+                                    <strong>编辑当前幻灯片内容</strong>
+                                    <div class="slide-editor-actions">
+                                        <button id="deleteSlideBtn" class="o-btn o-btn-sm" type="button" style="color:var(--danger);">删除此页</button>
+                                        <button id="closeSlideEditorBtn" class="o-btn o-btn-primary o-btn-sm" type="button">完成修改</button>
+                                    </div>
+                                </div>
+                                <div class="slide-editor-grid">
+                                    <label>
+                                        <span>页面主标题</span>
+                                        <input id="editSlideTitle" type="text" />
+                                    </label>
+                                    <label>
+                                        <span>副标题 / 章节标签</span>
+                                        <input id="editSlideSubtitle" type="text" />
+                                    </label>
+                                </div>
+                                <label class="slide-editor-block">
+                                    <span>KPI 高亮指标卡（可选，最多 3 个，每行格式：<code>数值|指标名</code>，如 <code>95.6万元|累计回款</code>）</span>
+                                    <textarea id="editSlideKpis" rows="2"></textarea>
+                                </label>
+                                <label class="slide-editor-block">
+                                    <span>核心汇报要点（每行一条）</span>
+                                    <textarea id="editSlideBullets" rows="4"></textarea>
+                                </label>
+                                <label class="slide-editor-block">
+                                    <span>演讲者口播备注（放映时可查看提词）</span>
+                                    <textarea id="editSlideNotes" rows="2"></textarea>
+                                </label>
+                            </div>
+
+                            <div class="speaker-notes-strip">
+                                <span class="notes-badge">口播提词</span>
+                                <span id="speakerNotesText" class="notes-content">生成 PPT 后，此处将同步显示当前页演讲口播参考词。</span>
+                            </div>
+                        </div>
                     </div>
                 </div>
             </section>
         </main>
     </div>
 
-    <script type="module" src="./app.js?v=1.0.0"></script>
+    <!-- Fullscreen 16:9 Presentation Player Overlay -->
+    <div id="fullscreenOverlay" class="fs-overlay is-hidden" role="dialog" aria-modal="true" aria-label="全屏幻灯片放映">
+        <div class="fs-stage-wrap">
+            <div id="fsSlideCanvas" class="slide-canvas is-fullscreen-slide"></div>
+        </div>
+        <div id="fsNotesPanel" class="fs-notes-panel is-hidden"></div>
+        <div class="fs-hud">
+            <button id="fsPrevBtn" class="fs-hud-btn" type="button">← 上一页</button>
+            <span id="fsPageLabel" class="fs-page-label">1 / 1</span>
+            <button id="fsNextBtn" class="fs-hud-btn" type="button">下一页 →</button>
+            <button id="fsToggleNotesBtn" class="fs-hud-btn" type="button">显示提词</button>
+            <button id="fsExitBtn" class="fs-hud-btn is-exit" type="button">退出放映 (Esc)</button>
+        </div>
+    </div>
+
+    <script type="module" src="./app.js?v=1.1.0"></script>
 </body>
 </html>

@@ -14,6 +14,10 @@ import {
     copyTextToClipboard,
     sendToStudioCollaborator
 } from "/shared/office-ai.js?v=1.0.0";
+import {
+    markdownToSlideDeck,
+    exportDeckAsPptx
+} from "/shared/office-pptx.js?v=1.1.0";
 
 initSubAppThemeSync();
 
@@ -114,6 +118,7 @@ class DocCopilotApp {
         this.runBtn = document.getElementById("runAnalyzeBtn");
         this.copyBtn = document.getElementById("copyResultBtn");
         this.exportWordBtn = document.getElementById("exportWordBtn");
+        this.exportPptxDocBtn = document.getElementById("exportPptxDocBtn");
         this.exportMdBtn = document.getElementById("exportMdBtn");
 
         this.statusNotice = document.getElementById("statusNotice");
@@ -216,6 +221,16 @@ class DocCopilotApp {
             if (!this.lastResultMd) return;
             const base = this.currentFileName.replace(/\.[^.]+$/, "") || "文档解读报告";
             exportAsWordDoc(`${base} - ${MODE_PROMPTS[this.currentMode]?.title || "智能提炼"}`, this.lastResultMd);
+        });
+
+        this.exportPptxDocBtn.addEventListener("click", () => {
+            if (!this.lastResultMd) return;
+            const base = this.currentFileName.replace(/\.[^.]+$/, "") || "文档汇报演示";
+            const deck = markdownToSlideDeck(this.lastResultMd, {
+                title: base,
+                period: MODE_PROMPTS[this.currentMode]?.title || "智能解读汇报"
+            });
+            exportDeckAsPptx(deck, "ocean", `${base}_PPT汇报`);
         });
 
         this.exportMdBtn.addEventListener("click", () => {
@@ -367,6 +382,7 @@ class DocCopilotApp {
 
             this.copyBtn.disabled = false;
             this.exportWordBtn.disabled = false;
+            this.exportPptxDocBtn.disabled = false;
             this.exportMdBtn.disabled = false;
             this._hideNotice();
         } catch (err) {
