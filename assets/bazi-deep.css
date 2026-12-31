@@ -1,0 +1,432 @@
+/* assets/bazi-deep.css — 解锁版 AI 深度命书、交互式人生 K 线与双人关系合盘样式 */
+#deepView .deep-preview-copy,
+#deepView .deep-preview-visible,
+#deepView .deep-preview-fade {
+  max-height: none !important;
+  overflow: visible !important;
+}
+#deepView .deep-preview-copy:after,
+#deepView .deep-preview-visible:after,
+#deepView .deep-preview-fade:after {
+  display: none !important;
+  content: none !important;
+}
+
+.bazi-topic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 18px 0;
+  text-align: left;
+}
+@media (min-width: 900px) {
+  .bazi-topic-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin: 22px 0;
+  }
+}
+
+.bazi-topic-btn {
+  appearance: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  min-height: 96px;
+  padding: 14px 14px 12px;
+  border: 1px solid #e6e0d4;
+  border-radius: 14px;
+  background: #ffffff;
+  color: #1f1d1a;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease, transform 0.15s ease;
+}
+.bazi-topic-btn:hover {
+  border-color: #cfb27c;
+  background: #fffdf9;
+  box-shadow: 0 6px 18px rgba(154, 119, 50, 0.08);
+  transform: translateY(-1px);
+}
+.bazi-topic-btn.is-active {
+  border-color: #b69252;
+  background: linear-gradient(145deg, #fffaf0 0%, #f9f0de 100%);
+  box-shadow: 0 6px 20px rgba(154, 119, 50, 0.14), inset 0 0 0 1px rgba(182, 146, 82, 0.22);
+}
+.bazi-topic-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.bazi-topic-top b {
+  font-size: 14.5px;
+  line-height: 20px;
+  font-weight: 700;
+  color: #1d1b17;
+}
+.bazi-topic-badge {
+  flex: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: #f5eee0;
+  color: #8f6d31;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 15px;
+}
+.bazi-topic-btn.is-active .bazi-topic-badge {
+  background: #1b1915;
+  color: #e5c37e;
+}
+.bazi-topic-desc {
+  font-size: 11.5px;
+  line-height: 17px;
+  color: #7c756b;
+}
+
+/* K-Line Interactive Workbench */
+.bazi-panel-box {
+  margin-top: 16px;
+  padding: 18px 16px;
+  border: 1px solid #e7e1d6;
+  border-radius: 16px;
+  background: #ffffff;
+  text-align: left;
+  box-shadow: 0 6px 22px rgba(32, 27, 18, 0.035);
+}
+@media (min-width: 900px) {
+  .bazi-panel-box {
+    padding: 22px 24px;
+  }
+}
+.bazi-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #f0ece4;
+  margin-bottom: 14px;
+}
+.bazi-panel-title-wrap small {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  color: #9e7b3e;
+  font-weight: 700;
+}
+.bazi-panel-title-wrap h3 {
+  margin: 3px 0 0;
+  font-size: 17px;
+  line-height: 24px;
+  color: #1c1a17;
+}
+.bazi-toolbar-btns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 7px;
+}
+.bazi-tool-btn {
+  height: 32px;
+  padding: 0 12px;
+  border: 1px solid #dfd6c5;
+  border-radius: 999px;
+  background: #faf7f1;
+  color: #6b5329;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.bazi-tool-btn:hover {
+  background: #f3ead9;
+  border-color: #cbb58e;
+}
+.bazi-tool-btn.primary {
+  background: #181612;
+  border-color: #181612;
+  color: #e4c27c;
+}
+.bazi-tool-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.bazi-kline-canvas-wrap {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #eee9df;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #fcfbf8 0%, #f6f3ec 100%);
+  padding: 10px 8px 6px;
+}
+#baziKlineCanvas {
+  display: block;
+  width: 100%;
+  height: 250px;
+  cursor: crosshair;
+}
+.bazi-kline-inspector {
+  margin-top: 11px;
+  padding: 11px 13px;
+  border-radius: 11px;
+  background: #faf6ee;
+  border: 1px solid #eadfcd;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+@media (min-width: 900px) {
+  .bazi-kline-inspector {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.bazi-kline-stat small {
+  display: block;
+  font-size: 10px;
+  color: #93897a;
+}
+.bazi-kline-stat b {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  color: #2b261e;
+}
+.bazi-kline-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 11px;
+}
+.bazi-kline-step {
+  padding: 5px 9px;
+  border: 1px solid #e6dfd2;
+  border-radius: 8px;
+  background: #fff;
+  color: #5b5449;
+  font-size: 11px;
+  cursor: pointer;
+}
+.bazi-kline-step.is-active {
+  background: #1b1915;
+  border-color: #1b1915;
+  color: #e6c47f;
+  font-weight: 600;
+}
+
+/* Synastry (Hepan) Workbench */
+.bazi-hepan-form {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 13px;
+  background: #faf8f4;
+  border: 1px solid #ebe4d8;
+  margin-bottom: 14px;
+}
+@media (min-width: 900px) {
+  .bazi-hepan-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    padding: 16px;
+  }
+}
+.bazi-hepan-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+.bazi-hepan-field label {
+  font-size: 11.5px;
+  color: #6f675c;
+  font-weight: 600;
+}
+.bazi-hepan-field input,
+.bazi-hepan-field select {
+  width: 100%;
+  height: 38px;
+  padding: 0 10px;
+  border: 1px solid #dfd8cb;
+  border-radius: 9px;
+  background: #fff;
+  color: #222;
+  font-size: 13px;
+  outline: none;
+}
+.bazi-hepan-field input:focus,
+.bazi-hepan-field select:focus {
+  border-color: #b69252;
+}
+.bazi-hepan-submit-row {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 2px;
+}
+.bazi-synastry-summary {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #1b1915 0%, #2a251d 100%);
+  color: #f4efe6;
+}
+.bazi-synastry-score-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.bazi-synastry-score-row strong {
+  font-size: 26px;
+  color: #e7c580;
+  font-variant-numeric: tabular-nums;
+}
+.bazi-synastry-score-row span {
+  font-size: 12px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: rgba(231, 197, 128, 0.16);
+  color: #e7c580;
+}
+.bazi-synastry-pillars {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 7px;
+  margin-top: 10px;
+}
+@media (min-width: 900px) {
+  .bazi-synastry-pillars {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.bazi-synastry-slot {
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: rgba(255, 255, 255, 0.06);
+  font-size: 12px;
+  line-height: 18px;
+}
+.bazi-synastry-slot small {
+  display: block;
+  color: #bfb6a6;
+  font-size: 10.5px;
+}
+.bazi-synastry-slot b {
+  color: #f5deb0;
+}
+
+/* AI Markdown Report Typography */
+.bazi-ai-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: #8f6f36;
+  background: #faf4e8;
+  border: 1px solid #eadbc0;
+  border-radius: 999px;
+  padding: 3px 10px;
+}
+.bazi-ai-loading {
+  padding: 28px 14px;
+  text-align: center;
+  color: #7c7468;
+  font-size: 13px;
+}
+.bazi-ai-loading .spinner {
+  margin: 0 auto 10px;
+}
+.bazi-md-body {
+  color: #26231e;
+  font-size: 14px;
+  line-height: 1.85;
+  overflow-wrap: anywhere;
+}
+.bazi-md-body h2 {
+  font-size: 18px;
+  line-height: 26px;
+  color: #191713;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #efe9dd;
+}
+.bazi-md-body h3 {
+  font-size: 15px;
+  line-height: 22px;
+  color: #7e5d24;
+  margin: 18px 0 8px;
+}
+.bazi-md-body p {
+  margin: 8px 0;
+}
+.bazi-md-body ul,
+.bazi-md-body ol {
+  margin: 8px 0;
+  padding-left: 20px;
+}
+.bazi-md-body li {
+  margin: 5px 0;
+}
+.bazi-md-body strong {
+  color: #171511;
+  font-weight: 700;
+}
+.bazi-md-body blockquote {
+  margin: 10px 0;
+  padding: 10px 13px;
+  border-left: 3px solid #c7a360;
+  background: #faf7f0;
+  border-radius: 0 9px 9px 0;
+  color: #5a5246;
+  font-size: 13px;
+}
+
+/* Free Follow-up Q&A Bar */
+.bazi-qa-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 10px;
+}
+.bazi-qa-chip {
+  padding: 5px 10px;
+  border: 1px solid #e6dfd2;
+  border-radius: 999px;
+  background: #faf8f3;
+  color: #6b5839;
+  font-size: 11.5px;
+  cursor: pointer;
+}
+.bazi-qa-chip:hover {
+  background: #f3ecdd;
+  border-color: #cfb689;
+}
+.bazi-qa-input-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.bazi-qa-input-row input {
+  flex: 1;
+  min-width: 0;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #dfd8cb;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 13.5px;
+  outline: none;
+}
+.bazi-qa-input-row input:focus {
+  border-color: #b69252;
+}

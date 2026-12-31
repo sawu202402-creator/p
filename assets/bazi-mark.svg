@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="16" y1="12" x2="112" y2="116" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#221E17"/>
+      <stop offset="1" stop-color="#12100C"/>
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="24" y1="20" x2="104" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#E6C98A"/>
+      <stop offset="0.5" stop-color="#C4A25E"/>
+      <stop offset="1" stop-color="#9B7A3B"/>
+    </linearGradient>
+  </defs>
+  <rect x="6" y="6" width="116" height="116" rx="28" fill="url(#bgGrad)" stroke="url(#goldGrad)" stroke-width="3"/>
+  <polygon points="64,18 96.5,31.5 110,64 96.5,96.5 64,110 31.5,96.5 18,64 31.5,31.5" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linejoin="round" opacity="0.9"/>
+  <circle cx="64" cy="64" r="31" stroke="url(#goldGrad)" stroke-width="2"/>
+  <circle cx="64" cy="64" r="19" stroke="url(#goldGrad)" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.82"/>
+  <line x1="64" y1="22" x2="64" y2="33" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="64" y1="95" x2="64" y2="106" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="22" y1="64" x2="33" y2="64" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round"/>
+  <line x1="95" y1="64" x2="106" y2="64" stroke="url(#goldGrad)" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M64 45A19 19 0 0 1 64 83A9.5 9.5 0 0 1 64 64A9.5 9.5 0 0 0 64 45Z" fill="url(#goldGrad)" opacity="0.92"/>
+  <circle cx="64" cy="54.5" r="3.2" fill="#17140F"/>
+  <circle cx="64" cy="73.5" r="3.2" fill="#E6C98A"/>
+</svg>

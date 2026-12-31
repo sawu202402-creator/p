@@ -46,14 +46,29 @@ def find_free_port() -> int:
 def check_json_and_files():
     required_files = [
         "index.html",
+        "result.html",
+        "studio.html",
         "view.html",
         "worker.js",
         "wrangler.jsonc",
         "version.json",
         "apps/manifest.json",
+        "manifest.webmanifest",
         "site.webmanifest",
         "view.webmanifest",
         "GEMINI.md",
+        "src/bazi-engine.mjs",
+        "src/bazi-ai.mjs",
+        "assets/bazi-config.js",
+        "assets/bazi-deep.js",
+        "assets/bazi-deep.css",
+        "assets/bazi-mark.svg",
+        "assets/bazi-icon-256.png",
+        "assets/deep-generated-art.webp",
+        "assets/china-regions.js",
+        "assets/shensha-info.js",
+        "assets/preview-engine.js",
+        "assets/preview-rules-v3.json",
         "shared/studio.css",
         "shared/studio.js",
         "shared/collaborator.js",
@@ -75,6 +90,11 @@ def check_json_and_files():
         p = ROOT / rel
         assert p.is_file() and p.stat().st_size > 0, f"缺少必要文件或文件为空: {rel}"
 
+    for clean_rel in ["index.html", "result.html", "assets/bazi-deep.js", "assets/preview-rules-v3.json"]:
+        content_low = (ROOT / clean_rel).read_text(encoding="utf-8").lower()
+        for forbidden in ("zhenyi", "真一", "googleapis", "lock-gold"):
+            assert forbidden not in content_low, f"{clean_rel} 仍残留外部品牌或禁止引用: {forbidden}"
+
     vdata = json.loads((ROOT / "version.json").read_text(encoding="utf-8"))
     assert "version" in vdata and "build" in vdata, "version.json 缺少 version 或 build 字段"
 
@@ -92,13 +112,21 @@ def check_json_and_files():
 
     wrangler = json.loads((ROOT / "wrangler.jsonc").read_text(encoding="utf-8"))
     assert wrangler.get("name") in ("p", "p-studio"), "wrangler.jsonc name 应为 p 或 p-studio"
-    print("✅ [1/5] JSON 结构与静态文件完整性检查通过")
+    print("✅ [1/6] JSON 结构、静态文件完整性与无外部品牌残留检查通过")
     return manifest["apps"]
 
 
 def check_js_syntax():
     js_files = [
         "worker.js",
+        "src/bazi-engine.mjs",
+        "src/bazi-ai.mjs",
+        "assets/bazi-config.js",
+        "assets/bazi-deep.js",
+        "assets/china-regions.js",
+        "assets/shensha-info.js",
+        "assets/preview-engine.js",
+        "assets/ios-install-hint.js",
         "shared/studio.js",
         "shared/collaborator.js",
         "shared/office-parser.js",
@@ -114,7 +142,55 @@ def check_js_syntax():
         res = subprocess.run(["node", "--check", str(ROOT / rel)], capture_output=True, text=True)
         if res.returncode != 0:
             raise AssertionError(f"JS 语法错误 ({rel}):\n{res.stderr}")
-    print(f"✅ [2/5] JS 语法校验通过 ({len(js_files)} 个文件)")
+    print(f"✅ [2/6] JS/ESM 语法校验通过 ({len(js_files)} 个文件)")
+
+
+def check_bazi_engine_accuracy():
+    script = """
+import { handleBaziPaipan, handleBaziLiuyue, handleBaziJudgment, computeBaziSynastry, generateBaziAiReport } from './src/bazi-ai.mjs';
+
+const solar = handleBaziPaipan({
+  name: '排盘校验',
+  gender: 'male',
+  birthday: '1992-08-18',
+  birth_time: '14:35',
+  longitude: 116.4074,
+  timezone_id: 'Asia/Shanghai',
+  use_true_solar_time: true
+});
+if (solar.status !== 200 || !solar.body.ok) throw new Error('公历真太阳时排盘失败');
+const d = solar.body.data;
+const pillars = [d.bazi.year_pillar, d.bazi.month_pillar, d.bazi.day_pillar, d.bazi.hour_pillar]
+  .map(p => p.heavenly_stem + p.earthly_branch).join(' ');
+if (pillars !== '壬申 戊申 丙寅 乙未') throw new Error('四柱计算偏差: ' + pillars);
+if (!d.blind_judgment?.ok || !d.blind_judgment?.presentation?.title) throw new Error('盲派第一主功未生成');
+
+const direct = handleBaziPaipan({
+  name: '直排测试',
+  gender: 'female',
+  input_mode: 'pillars',
+  direct_pillars: { year: '甲子', month: '丙寅', day: '丁卯', hour: '庚戌' },
+  direct_birth_year: '1984',
+  direct_qiyun_year: '3'
+});
+if (direct.status !== 200 || !direct.body.ok) throw new Error('四柱直排失败');
+
+const ly = handleBaziLiuyue({ year: 2026, day_stem: d.day_master.stem });
+if (ly.status !== 200 || ly.body.data.months.length !== 12) throw new Error('十二节令流月生成异常');
+
+const jg = handleBaziJudgment({ chart: d, now: '2026-06-15T12:00:00.000Z' });
+if (jg.status !== 200 || !jg.body.ok) throw new Error('岁运时点重算异常');
+
+const syn = computeBaziSynastry(d, { name: '甲方', gender: 'male' }, direct.body.data, { name: '乙方', gender: 'female' });
+if (!(syn.score >= 60 && syn.score <= 98) || syn.pillarComparisons.length !== 4) throw new Error('双人合盘计算异常');
+
+const rep = await generateBaziAiReport({ topic: 'guide', chart: d, profile: { name: '排盘校验', gender: 'male' } });
+if (!rep.ok || rep.text.length < 200) throw new Error('命书报告生成异常');
+"""
+    res = subprocess.run(["node", "--input-type=module", "-e", script], cwd=str(ROOT), capture_output=True, text=True)
+    if res.returncode != 0:
+        raise AssertionError(f"盲派排盘与岁运判盘引擎校验失败:\n{res.stderr}\n{res.stdout}")
+    print("✅ [3/6] 盲派四柱排盘、真太阳时、十二节令流月、做功判盘与双人合盘引擎回归通过")
 
 
 def make_minimal_mp4_bytes() -> bytes:
@@ -310,7 +386,7 @@ def run_e2e_browser_checks(registered_apps):
             with sync_playwright() as p:
                 browser = p.chromium.launch(headless=True)
 
-                # 1. Desktop (1280x840) & Mobile (390x844) responsive zero-error checks across workbench, /view & all apps
+                # 1. Desktop (1280x840) & Mobile (390x844) responsive zero-error checks across Bazi Home (/), Result (/result.html), Studio (/studio), /view & all apps
                 for vp_name, width, height in [("desktop", 1280, 840), ("mobile", 390, 844)]:
                     context = browser.new_context(viewport={"width": width, "height": height})
                     page = context.new_page()
@@ -322,11 +398,52 @@ def run_e2e_browser_checks(registered_apps):
                     page.on("pageerror", lambda err: page_errors.append(str(err)))
                     page.on("response", lambda r: bad_responses.append(f"{r.status} {r.url}") if r.status >= 400 else None)
 
+                    # 1a. Bazi Main Site (/) -> Select birth place -> True Solar Time preview -> Run Paipan -> /result.html all 5 tabs!
                     page.goto(base_url, wait_until="networkidle")
                     overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-                    assert overflow <= 1, f"{vp_name} 工作台出现水平滚动溢出: {overflow}px"
+                    assert overflow <= 1, f"{vp_name} 八字排盘首页出现水平滚动溢出: {overflow}px"
 
-                    # Test light <-> dark theme toggle on main workbench
+                    page.fill("#name", "测试命主")
+                    page.click("#placeBtn")
+                    page.wait_for_selector("#placeMask.show")
+                    page.fill("#placeSearch", "余杭区")
+                    page.wait_for_selector("#placeList .search-result")
+                    page.locator("#placeList .search-result").first.click()
+                    page.click("#placeConfirm")
+                    page.wait_for_function("() => !document.querySelector('#placeText').classList.contains('placeholder')")
+                    page.click("#submit")
+                    page.wait_for_url("**/result.html**", timeout=8000)
+                    page.wait_for_selector("#page:not([hidden])")
+
+                    # Check all 5 tabs in result.html: info, basic, professional, judgment, deep
+                    tab_selector_prefix = ".pc-nav button[data-mode=" if width >= 900 else ".tabbar button[data-mode="
+                    for mode in ["info", "basic", "professional", "judgment", "deep"]:
+                        page.click(f'{tab_selector_prefix}"{mode}"]')
+                        page.wait_for_selector(f"#{mode}View.active")
+                        if mode == "professional":
+                            page.wait_for_function("() => document.querySelectorAll('#liuyue button').length === 12", timeout=5000)
+                        if mode == "deep":
+                            page.wait_for_function("() => (document.querySelector('#baziReportBody')?.innerText || '').includes('先天命书')", timeout=6000)
+                            # Switch to Destiny K-Line tab & verify canvas renders
+                            page.click('[data-ai-topic="kline"]')
+                            page.wait_for_selector("#baziKlineSection:not([hidden])")
+                            kw = page.evaluate("document.querySelector('#baziKlineCanvas').width")
+                            assert kw > 200, f"{vp_name} 人生 K 线 Canvas 未正常绘制: width={kw}"
+                            # Switch to Dual-Person Synastry (Hepan) & run dual-chart analysis
+                            page.click('[data-ai-topic="hepan"]')
+                            page.wait_for_selector("#baziHepanSection:not([hidden])")
+                            page.click("#hepanSubmitBtn")
+                            page.wait_for_selector("#baziSynastrySummary:not([hidden])", timeout=6000)
+                            assert "契合指数" in (page.text_content("#baziSynastrySummary") or ""), "双人合盘契合指数卡片未渲染"
+
+                        tab_overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+                        assert tab_overflow <= 1, f"{vp_name} result.html#{mode} 出现水平滚动溢出: {tab_overflow}px"
+
+                    # 1b. Studio Workbench (/studio) light <-> dark theme toggle
+                    page.goto(f"{base_url}/studio", wait_until="networkidle")
+                    studio_overflow = page.evaluate("document.documentElement.scrollWidth - document.documentElement.clientWidth")
+                    assert studio_overflow <= 1, f"{vp_name} /studio 工作台出现水平滚动溢出: {studio_overflow}px"
+
                     page.click("#themeToggleBtn")
                     assert page.get_attribute("html", "data-theme") == "dark", "主题未能切换至 dark"
                     page.click("#themeToggleBtn")
@@ -348,7 +465,7 @@ def run_e2e_browser_checks(registered_apps):
 
                     context.close()
 
-                print("✅ [3/5] 桌面端与手机端浅色/深色响应式零报错渲染检查通过")
+                print("✅ [4/6] 桌面端(1280x840)与手机端(390x844)八字排盘五视图、人生K线、双人合盘及工作台零报错零溢出检查通过")
 
                 # 2. Real Office Apps E2E (.docx parsing, .xlsx multi-sheet pivot, weekly report generation)
                 context = browser.new_context(viewport={"width": 1280, "height": 840})
@@ -428,7 +545,7 @@ def run_e2e_browser_checks(registered_apps):
                 page.wait_for_function("() => document.querySelector('#rawNotesInput').value.includes('2026年度运营复盘专报')")
 
                 # Test dropping an .xlsx directly onto Main Studio Workspace Home (#workspaceHomeView) -> auto-opens Data Insight & loads spreadsheet!
-                page.goto(base_url, wait_until="networkidle")
+                page.goto(f"{base_url}/studio", wait_until="networkidle")
                 page.evaluate(
                     """(b64) => {
                         const bin = atob(b64);
@@ -449,7 +566,7 @@ def run_e2e_browser_checks(registered_apps):
 
                 context.close()
 
-                print("✅ [4/5] 三大办公应用真实 .docx/.xlsx 解析、透视核算与周报生成验收通过")
+                print("✅ [5/6] 三大办公应用真实 .docx/.xlsx 解析、透视核算与周报生成验收通过")
 
                 # 3. Full Passcode Dialog + Sub-App Escalation + Office Files (.xlsx/.docx/.png/.mp4) CLI Download & Reply E2E
                 res_pc = subprocess.run(
@@ -465,9 +582,9 @@ def run_e2e_browser_checks(registered_apps):
                 collab_errors = []
                 page.on("pageerror", lambda err: collab_errors.append(str(err)))
 
-                page.goto(base_url, wait_until="networkidle")
-                # Open first app inside workbench stage and click "发至 AI 协作舱深度处理" to verify postMessage bridge
-                page.locator(".app-card .btn-primary").first.click()
+                page.goto(f"{base_url}/studio", wait_until="networkidle")
+                # Open doc-copilot inside workbench stage and click "发至 AI 协作舱深度处理" to verify postMessage bridge
+                page.locator('.app-card[data-app-id="doc-copilot"] .btn-primary').first.click()
                 page.wait_for_selector("#stageContainer:not(.is-hidden)")
                 frame = page.frame_locator("#appFrame")
                 frame.locator("#escalateDocBtn").click()
@@ -542,7 +659,7 @@ def run_e2e_browser_checks(registered_apps):
                 context.close()
                 browser.close()
 
-        print("✅ [5/5] 动态口令、子应用联动、Word/Excel/截图/视频上传落盘与 CLI 交付回信闭环全部通过！")
+        print("✅ [6/6] 动态口令、子应用联动、Word/Excel/截图/视频上传落盘与 CLI 交付回信闭环全部通过！")
     finally:
         proc.terminate()
         try:
@@ -558,8 +675,9 @@ def run_e2e_browser_checks(registered_apps):
 def main():
     apps = check_json_and_files()
     check_js_syntax()
+    check_bazi_engine_accuracy()
     run_e2e_browser_checks(apps)
-    print("\n🎉 P Studio 全量自动化自检 100% PASS！")
+    print("\n🎉 全量自动化自检 100% PASS！")
 
 
 if __name__ == "__main__":

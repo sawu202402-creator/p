@@ -15,8 +15,15 @@
  *    浏览工作台及本地文档解析免密公开可用；调用云端 AI、上传办公文件、发协作消息支持动态口令校验 (STUDIO_ACCESS_CODE 或云端动态口令)。
  */
 import { DurableObject } from "cloudflare:workers";
+import {
+    handleBaziPaipan,
+    handleBaziLiuyue,
+    handleBaziJudgment,
+    computeBaziSynastry,
+    generateBaziAiReport
+} from "./src/bazi-ai.mjs";
 
-const MAX_JSON_BODY_BYTES = 524_288; // 512 KB JSON metadata & document context limit
+const MAX_JSON_BODY_BYTES = 2_097_152; // 2 MB JSON metadata, Bazi chart replay & document context limit
 const MAX_DIRECT_MEDIA_BYTES = 95 * 1024 * 1024; // 95 MB single request limit
 const MULTIPART_CHUNK_BYTES = 8 * 1024 * 1024; // 8 MB per part (>= R2 5MB minimum)
 const DO_FALLBACK_SLICE_BYTES = 512 * 1024; // 512 KB per SQLite chunk in fallback mode
@@ -188,7 +195,7 @@ function hasValidAdminToken(request, url, env) {
     return { configured: true, authorized: safeTokenEqual(provided, secret) };
 }
 
-async function readJsonBounded(request, maxBytes = MAX_JSON_BODY_BYTES) {
+async function readJsonBounded(request, maxBytes = MAX_JSON_BODY_BYTES, strict = false) {
     const cl = Number(request.headers.get("Content-Length") || 0);
     if (Number.isFinite(cl) && cl > maxBytes) {
         return { ok: false, status: 413, error: "payload_too_large" };
@@ -200,8 +207,9 @@ async function readJsonBounded(request, maxBytes = MAX_JSON_BODY_BYTES) {
     }
     let body = {};
     try {
-        body = rawText ? JSON.parse(rawText) : {};
+        body = rawText ? JSON.parse(rawText) : (strict ? null : {});
     } catch (_) {
+        if (strict) return { ok: false, status: 400, error: "invalid_json" };
         body = {};
     }
     return { ok: true, body };
@@ -1989,6 +1997,86 @@ export default {
             }, 200, cors);
         }
 
+        // Blind-School Bazi Paipan, LiuYue, Judgment & AI Deep Reading APIs
+        if (url.pathname === "/api/paipan" || url.pathname === "/api.php") {
+            if (request.method !== "POST") {
+                return jsonResponse({ ok: false, message: "仅支持 POST 请求" }, 405, cors);
+            }
+            if (!checkRateLimit(EDGE_RATE_LIMITS, `paipan:${clientIp}`, 180)) {
+                return jsonResponse({ ok: false, message: "请求过于频繁，请稍后再试" }, 429, cors);
+            }
+            const parsed = await readJsonBounded(request, MAX_JSON_BODY_BYTES, true);
+            if (!parsed.ok) {
+                return jsonResponse({ ok: false, message: parsed.status === 413 ? "请求数据过大" : "请求数据格式无效" }, parsed.status, cors);
+            }
+            const out = handleBaziPaipan(parsed.body);
+            return jsonResponse(out.body, out.status, cors);
+        }
+
+        if (url.pathname === "/api/liuyue") {
+            if (request.method !== "POST") {
+                return jsonResponse({ ok: false, message: "仅支持 POST 请求" }, 405, cors);
+            }
+            const parsed = await readJsonBounded(request, MAX_JSON_BODY_BYTES, true);
+            if (!parsed.ok) {
+                return jsonResponse({ ok: false, message: "请求数据格式无效" }, parsed.status, cors);
+            }
+            const out = handleBaziLiuyue(parsed.body);
+            return jsonResponse(out.body, out.status, cors);
+        }
+
+        if (url.pathname === "/api/judgment") {
+            if (request.method !== "POST") {
+                return jsonResponse({ ok: false, message: "仅支持 POST 请求" }, 405, cors);
+            }
+            const parsed = await readJsonBounded(request, MAX_JSON_BODY_BYTES, true);
+            if (!parsed.ok) {
+                return jsonResponse({ ok: false, message: parsed.status === 413 ? "请求数据过大" : "请求数据格式无效" }, parsed.status, cors);
+            }
+            const out = handleBaziJudgment(parsed.body);
+            return jsonResponse(out.body, out.status, cors);
+        }
+
+        if (url.pathname === "/api/bazi/synastry" && request.method === "POST") {
+            const parsed = await readJsonBounded(request, MAX_JSON_BODY_BYTES, true);
+            if (!parsed.ok) {
+                return jsonResponse({ ok: false, message: "请求数据格式无效" }, parsed.status, cors);
+            }
+            const b = parsed.body || {};
+            if (!b.chart?.bazi || !b.partnerChart?.bazi) {
+                return jsonResponse({ ok: false, message: "请提供完整的双人命盘数据" }, 422, cors);
+            }
+            const synastry = computeBaziSynastry(b.chart, b.profile, b.partnerChart, b.partnerProfile);
+            return jsonResponse({ ok: true, data: synastry }, 200, cors);
+        }
+
+        if (url.pathname === "/api/bazi/ai-report" && request.method === "POST") {
+            if (!checkRateLimit(EDGE_RATE_LIMITS, `baziai:${clientIp}`, 40)) {
+                return jsonResponse({ ok: false, message: "请求过于频繁，请稍后再试" }, 429, cors);
+            }
+            const parsed = await readJsonBounded(request);
+            if (!parsed.ok) {
+                return jsonResponse({ ok: false, message: parsed.error }, parsed.status, cors);
+            }
+            const access = await checkInteractiveAccess(request, url, env, parsed.body);
+            if (!access.allowed) {
+                return jsonResponse({ ok: false, error: access.error || "unauthorized", accessCodeRequired: true }, access.status || 401, cors);
+            }
+            try {
+                const report = await generateBaziAiReport({
+                    aiBinding: env?.AI,
+                    modelChain: AI_MODEL_CHAIN,
+                    ...(parsed.body || {})
+                });
+                return jsonResponse(report, 200, cors);
+            } catch (err) {
+                return jsonResponse({
+                    ok: false,
+                    message: String(err && err.message ? err.message : err)
+                }, 422, cors);
+            }
+        }
+
         // Office AI Completion API (/api/ai/chat) for Doc Copilot, Data Insight, Report Writer & custom apps
         if (url.pathname === "/api/ai/chat" && request.method === "POST") {
             if (!checkRateLimit(EDGE_RATE_LIMITS, `aichat:${clientIp}`, 40)) {
@@ -2085,6 +2173,9 @@ export default {
 
             if (cleanPath === "/works" || cleanPath === "/showcase" || url.pathname === "/view/") {
                 const targetUrl = new URL("/view" + url.search, url.origin);
+                assetReq = new Request(targetUrl.toString(), request);
+            } else if (url.pathname === "/studio/") {
+                const targetUrl = new URL("/studio" + url.search, url.origin);
                 assetReq = new Request(targetUrl.toString(), request);
             } else if (/^\/s\/[a-z0-9-]+$/i.test(cleanPath)) {
                 const appId = cleanPath.slice(3);

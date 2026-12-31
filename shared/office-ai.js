@@ -387,7 +387,7 @@ export function sendToStudioCollaborator({ appId = "", promptText = "" } = {}) {
         }, "*");
         return true;
     }
-    const targetUrl = `/?collab=1${appId ? `&app=${encodeURIComponent(appId)}` : ""}#app=${encodeURIComponent(appId)}`;
+    const targetUrl = `/studio?collab=1${appId ? `&app=${encodeURIComponent(appId)}` : ""}#app=${encodeURIComponent(appId)}`;
     window.open(targetUrl, "_blank", "noopener");
     return false;
 }

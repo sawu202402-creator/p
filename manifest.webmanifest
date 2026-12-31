@@ -1,0 +1,22 @@
+{
+  "name": "盲派八字排盘 — 四柱真太阳时与AI深度命书",
+  "short_name": "八字排盘",
+  "description": "支持公历农历与四柱直排、真太阳时校正、盲派做功判盘、人生K线与AI深度命书解读",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f4f4f4",
+  "theme_color": "#f4f4f4",
+  "icons": [
+    {
+      "src": "/assets/bazi-icon-256.png",
+      "sizes": "256x256",
+      "type": "image/png"
+    },
+    {
+      "src": "/assets/bazi-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

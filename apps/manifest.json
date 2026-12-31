@@ -1,6 +1,18 @@
 {
   "apps": [
     {
+      "id": "bazi-paipan",
+      "title": "盲派八字排盘与 AI 命书",
+      "description": "支持公历农历与四柱直排、全国省市区县真太阳时校正、十神藏干神煞、大运干支五年分运、确定性盲派做功判盘，并完整开放云端 AI 深度命书、交互式人生 K 线图与双人关系合盘。",
+      "category": "bazi",
+      "categoryLabel": "命理排盘",
+      "icon": "命",
+      "entry": "/index.html",
+      "version": "2.0.0",
+      "updatedAt": "2026-12-31T09:10:00+05:30",
+      "versions": []
+    },
+    {
       "id": "doc-copilot",
       "title": "文档智能解读与提炼",
       "description": "支持将单份或多份 Word (.docx)、PPT (.pptx)、PDF、Excel 与长文直接拖入工作区任意位置秒级解析，一键提炼摘要、待办表、合同风险与公文润色，支持导出 Word 与 PPT。",

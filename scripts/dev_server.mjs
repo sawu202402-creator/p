@@ -10,6 +10,13 @@
 import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
+import {
+    handleBaziPaipan,
+    handleBaziLiuyue,
+    handleBaziJudgment,
+    computeBaziSynastry,
+    generateBaziAiReport
+} from "../src/bazi-ai.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
 const PORT = Number(process.env.PORT) || 8787;
@@ -281,6 +288,80 @@ const server = http.createServer(async (req, res) => {
             hasAi: true,
             timestamp: Date.now()
         });
+    }
+
+    if (pathname === "/api/paipan" || pathname === "/api.php") {
+        if (req.method !== "POST") return sendJson(res, 405, { ok: false, message: "仅支持 POST 请求" });
+        let body;
+        try {
+            const raw = (await readBody(req)).toString("utf8");
+            body = raw ? JSON.parse(raw) : null;
+        } catch (_) {
+            return sendJson(res, 400, { ok: false, message: "请求数据格式无效" });
+        }
+        const out = handleBaziPaipan(body);
+        return sendJson(res, out.status, out.body);
+    }
+
+    if (pathname === "/api/liuyue") {
+        if (req.method !== "POST") return sendJson(res, 405, { ok: false, message: "仅支持 POST 请求" });
+        let body;
+        try {
+            const raw = (await readBody(req)).toString("utf8");
+            body = raw ? JSON.parse(raw) : null;
+        } catch (_) {
+            return sendJson(res, 400, { ok: false, message: "请求数据格式无效" });
+        }
+        const out = handleBaziLiuyue(body);
+        return sendJson(res, out.status, out.body);
+    }
+
+    if (pathname === "/api/judgment") {
+        if (req.method !== "POST") return sendJson(res, 405, { ok: false, message: "仅支持 POST 请求" });
+        let body;
+        try {
+            const raw = (await readBody(req)).toString("utf8");
+            body = raw ? JSON.parse(raw) : null;
+        } catch (_) {
+            return sendJson(res, 400, { ok: false, message: "请求数据格式无效" });
+        }
+        const out = handleBaziJudgment(body);
+        return sendJson(res, out.status, out.body);
+    }
+
+    if (pathname === "/api/bazi/synastry" && req.method === "POST") {
+        let body;
+        try {
+            body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+        } catch (_) {
+            return sendJson(res, 400, { ok: false, message: "请求数据格式无效" });
+        }
+        if (!body.chart?.bazi || !body.partnerChart?.bazi) {
+            return sendJson(res, 422, { ok: false, message: "请提供完整的双人命盘数据" });
+        }
+        return sendJson(res, 200, {
+            ok: true,
+            data: computeBaziSynastry(body.chart, body.profile, body.partnerChart, body.partnerProfile)
+        });
+    }
+
+    if (pathname === "/api/bazi/ai-report" && req.method === "POST") {
+        let body;
+        try {
+            body = JSON.parse((await readBody(req)).toString("utf8") || "{}");
+        } catch (_) {
+            return sendJson(res, 400, { ok: false, message: "请求数据格式无效" });
+        }
+        const auth = checkInteractiveAuth(req, reqUrl, body);
+        if (!auth.allowed) {
+            return sendJson(res, 401, { ok: false, error: auth.error, accessCodeRequired: true });
+        }
+        try {
+            const report = await generateBaziAiReport({ aiBinding: null, ...body });
+            return sendJson(res, 200, report);
+        } catch (err) {
+            return sendJson(res, 422, { ok: false, message: String(err?.message || err) });
+        }
     }
 
     if (pathname === "/api/ai/chat" && req.method === "POST") {
@@ -609,6 +690,8 @@ const server = http.createServer(async (req, res) => {
     let relPath = pathname === "/" ? "/index.html" : pathname;
     if (cleanPath === "/view" || cleanPath === "/works" || cleanPath === "/showcase") {
         relPath = "/view.html";
+    } else if (cleanPath === "/studio") {
+        relPath = "/studio.html";
     } else if (/^\/s\/[a-z0-9-]+$/i.test(cleanPath)) {
         relPath = `/apps/${cleanPath.slice(3)}/index.html`;
     } else if (relPath.endsWith("/")) {

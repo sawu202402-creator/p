@@ -1,8 +1,9 @@
 # P Studio (`p-studio`) — 永久办公协作与研发交付规范
 
-> 本项目为基于 **Cloudflare Workers + Workers AI + R2 + SQLite Durable Object** 的 **PC 智能办公与多模态 AI 协作工作台**（线上预设域名：`https://p.52shuxue.cc`）。
-> - 使用者主要在 **PC 桌面端** 处理日常办公事务（解读文档、总结数据、撰写工作汇报/周报），同时可随时在右侧「AI 协作舱」通过**文字、语音转文字、粘贴截图、上传办公文档（Word/Excel/CSV/PDF/PPT）或操作录屏视频**直接与你沟通，提出深度文件处理或新办公工具定制需求；
-> - 本地零 Token 哨兵实时捕获「提交执行」信号，自动将所有办公文档、表格、图片与视频附件下载到本地 `.mailbox-cache/` 并唤醒 Antigravity 完成处理、开发、无头自检、推送上线与正式回信，网页端 3 秒内自动热更新呈现成果。
+> 本项目为基于 **Cloudflare Workers + Workers AI + R2 + SQLite Durable Object** 的 **盲派八字排盘与 AI 深度命书系统 + PC 智能办公协作工作台**（线上预设域名：`https://p.52shuxue.cc`）。
+> - **主站入口（`/` 与 `/result.html`）**：零依赖纯 ESM 盲派八字排盘与岁运做功判盘系统（`src/bazi-engine.mjs`、`src/bazi-ai.mjs`），完整支持公历/农历/四柱直排、全国省市区县真太阳时校正、十神藏干神煞、大运干支五年分运、确定性盲派做功主线判盘，以及基于 Cloudflare Workers AI 解锁的六大命理专题、交互式人生 K 线图与双人关系合盘；
+> - **办公与 AI 协作台入口（`/studio`、`/view` 与 `/apps/*`）**：保留完整的 PC 办公套件（文档解读、数据透视、周报与 PPT 演示中心）及右侧多模态「AI 协作舱」（支持文字、语音转文字、截图、Word/Excel/CSV/PDF/PPT 与视频上传）；
+> - 本地零 Token 哨兵（按需开启）可实时捕获「提交执行」信号，自动将附件下载到本地 `.mailbox-cache/` 并唤醒 Antigravity 完成处理、开发、无头自检、推送上线与回信。
 
 ---
 
